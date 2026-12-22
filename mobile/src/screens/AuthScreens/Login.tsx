@@ -13,6 +13,7 @@ import { StackNavigationProp } from '@react-navigation/stack';
 import { Card, CardContent, CardFooter, CardHeader } from '@/ui/Card';
 import { Label } from '@/ui/label';
 import { Text } from '@/ui/text';
+import { LinearGradient } from 'expo-linear-gradient';
 
 export default function Login() {
 	type navigationProp = StackNavigationProp<AuthStackParamList>;
@@ -42,7 +43,8 @@ export default function Login() {
 	}
 
 	return (
-		<View
+		<LinearGradient
+			colors={['#000428', '#004e92']}
 			style={{
 				flex: 1,
 				paddingHorizontal: theme.spacing.lg,
@@ -111,6 +113,6 @@ export default function Login() {
 				</CardFooter>
 			</Card>
 			<Text className="text-center text-muted-foreground">Your League. Your Team. Your Chat</Text>
-		</View>
+		</LinearGradient>
 	);
 }

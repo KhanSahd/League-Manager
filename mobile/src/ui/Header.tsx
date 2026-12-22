@@ -4,18 +4,22 @@ import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { THEME } from '@/lib/theme';
 import { Text } from './text';
+import { LinearGradient } from 'expo-linear-gradient';
 
 export function Header({ title }: { title: string }) {
 	const insets = useSafeAreaInsets();
 	const navigation = useNavigation();
 
 	return (
-		<View
+		<LinearGradient
+			colors={['#000428', '#004e92']}
+			start={{ x: 0, y: 0 }}
+			end={{ x: 1, y: 1 }}
 			style={{
 				paddingTop: insets.top,
-				backgroundColor: THEME.light.background,
-				borderBottomWidth: 1,
-				borderBottomColor: THEME.light.border,
+				// backgroundColor: THEME.light.background,
+				// borderBottomWidth: 1,
+				// borderBottomColor: THEME.light.border,
 			}}
 		>
 			<View
@@ -40,7 +44,7 @@ export function Header({ title }: { title: string }) {
 						>
 							<Text
 								style={{
-									color: theme.colors.primary,
+									color: theme.colors.card,
 									fontSize: theme.textSize.md,
 								}}
 							>
@@ -52,9 +56,9 @@ export function Header({ title }: { title: string }) {
 						<></>
 					)}
 
-					<Text>{title}</Text>
+					<Text style={{ color: theme.colors.card }}>{title}</Text>
 				</View>
 			</View>
-		</View>
+		</LinearGradient>
 	);
 }

@@ -7,13 +7,16 @@ import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { MotiView } from 'moti';
 import { AuthStackParamList } from '../../../types';
+import { LinearGradient } from 'expo-linear-gradient';
 
 const WelcomeScreen = () => {
 	const navigate = useNavigation<StackNavigationProp<AuthStackParamList>>();
 	return (
-		<View
-			className="flex-1 items-center justify-content pt-16"
-			style={{ backgroundColor: THEME.light.background }}
+		<LinearGradient
+			colors={['#000428', '#004e92']}
+			// className="flex-1 items-center justify-content pt-16"
+			style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
+			// style={{ backgroundColor: THEME.light.background }}
 		>
 			<MotiView
 				className="w-full h-2/4 mt-5 items-center justify-content"
@@ -43,7 +46,7 @@ const WelcomeScreen = () => {
 			>
 				<Text>Register</Text>
 			</Button>
-		</View>
+		</LinearGradient>
 	);
 };
 
