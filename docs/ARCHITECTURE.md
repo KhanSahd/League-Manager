@@ -47,9 +47,15 @@ GET items and POST responses contain id, leagueId, seasonId, homeTeamId, homeTea
 
 Invalid inputs return 400 with code, message, fieldErrors and requestId. A conflicting retry returns 409 with the reused ID. Existing security and lookup errors retain the shared API format. Missing authentication returns 401, insufficient privileges 403, and an unknown league or a season outside the specified league 404.
 
-### Next steps
+### Mobile scheduling integration
 
-Home should show the first upcoming league game and label the selected league. Cache by account, league and season, revalidate on focus and invalidate after writes. Later add versioned reschedule, cancellation and finalization commands with actor and reason.
+- `mobile/src/api/games.ts` uses the authenticated fetch client. The scheduling modal loads teams and seasons for its league directly to avoid reusing the latest Teams screen's Redux lists. It preselects the browsed season or active season. It never activates a season.
+- Native date and time controls supply an instant. The client sends UTC plus the venue zone and checks season limits in that zone. Devices without Intl.supportedValuesOf use a shorter zone list including the device zone and UTC.
+- The modal generates a UUID with expo-crypto on first valid submit. It blocks parallel submissions, preserves inputs on failure and reuses the key on unchanged retries in the same open form. Editing and submitting a different payload generates a new key. Closing the form or restarting drops the draft and key. After an uncertain submission check the schedule before starting another form.
+- Home stores only league and season preference IDs per account in SecureStore. It checks current membership before restoring the league. A keyed view keeps the fetched schedule in memory for one account, league and season. Requests from old scopes cannot update the current view. Home reloads on focus, foreground, pull-to-refresh and successful scheduling. Network errors label retained data with its refresh time. Access and missing-resource errors discard it.
+- The Teams entry returns to Home on success. Home selects the submitted league and season. Only future games appear. The entire upcoming result is fetched, with progressive display. Consider server pagination for large seasons.
+
+Native dependencies added are @react-native-community/datetimepicker, expo-crypto and expo-system-ui. Rebuild custom development clients after installation. Later add versioned reschedule, cancellation and finalization commands with actor and reason.
 
 ## Later clients
 

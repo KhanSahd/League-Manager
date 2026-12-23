@@ -12,13 +12,13 @@ export type AuthStackParamList = {
 export type LeaguesStackParamList = {
 	Leagues: undefined;
 	'Join Leagues': undefined;
-	MyLeagues: undefined;
+	MyLeagues: { create?: boolean } | undefined;
 	Teams: { leagueId: string };
 	Roster: { leagueId: string; teamId: string; teamName?: string };
 };
 
 export type DrawerParamList = {
-	HomeScreen: undefined;
+	HomeScreen: { leagueId: string; seasonId?: string; gameId?: string } | undefined;
 	LeaguesScreen: NavigatorScreenParams<LeaguesStackParamList> | undefined;
 };
 

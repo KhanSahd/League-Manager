@@ -8,7 +8,16 @@
 - Earlier mobile checkpoint passed 10 tests and typechecking. Lint has eight warnings. Android production export passed using a fictional HTTPS URL. Device verification remains open.
 - P1 backend implemented. V5 adds Game and database integrity checks. The [scheduling API](ARCHITECTURE.md#sprint-1--game-scheduling-api) supports manual creation, safe retries and member reads by time window.
 - Scheduling verification passed all 33 backend tests with ./gradlew build --rerun-tasks in the checkout. Nine new tests cover the populated V4 upgrade, relational constraints, authorization, retries, tenant isolation, season dates, time filtering, ordering and deletion protection. No live database was migrated.
-- Next up are the Teams scheduling form and selected-league Home view. Keep the same submission UUID across network retries. Team and venue conflict detection, editing and cancellation remain separate work.
+- P1 mobile implemented. Owners and admins can publish from Teams or Home. Members can browse league and season schedules, see details and refresh. Team and venue conflict detection, editing and cancellation remain separate work.
+- Verification passed 15 mobile tests, typechecking and both Android and iOS Expo production bundle exports against a fictional HTTPS root. Lint has three pre-existing unused imports. A temporary React Native Web preview with mocked services verified the form, swap, lost-response retry, refreshed fixture, details, member view, cold preference restore, late response isolation and offline/permission handling. This did not exercise the native pickers, device SecureStore, drawer transitions or live server.
+- Remaining sprint review on devices follows the checklist below.
+
+## Device review
+
+1. Use a test API, two leagues, two accounts and at least two teams. Verify a new owner sees setup guidance. Open Schedule game from Teams and Home. Check native keyboard, date/time pickers and a game spanning UTC midnight.
+2. Simulate a lost response, retry in the open form and verify one game. Check pull-to-refresh and restart as a member. Confirm the venue, time and league and verify scheduling is hidden.
+3. Switch league and season while requests are in flight. Confirm no old fixtures flash, browsing leaves the active season unchanged and revoked access clears data.
+4. Test both system appearances, large text, screen readers, narrow devices and legacy screens. Recheck custom development builds after adding native modules.
 
 ## Sprint 1 · publish one fixture
 

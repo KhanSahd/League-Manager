@@ -9,8 +9,9 @@ import { createStackNavigator } from '@react-navigation/stack';
 import { DrawerNavigationProp, DrawerToggleButton } from '@react-navigation/drawer';
 import { DrawerParamList, LeaguesStackParamList } from '../../types';
 
+const stack = createStackNavigator<LeaguesStackParamList>();
+
 const Leagues = () => {
-	const stack = createStackNavigator<LeaguesStackParamList>();
 	return (
 		<stack.Navigator screenOptions={{ headerShown: true }}>
 			<stack.Screen

@@ -9,11 +9,11 @@ import { createDrawerNavigator } from '@react-navigation/drawer';
 import Leagues from './Leagues';
 import CustomDrawerContent from './CustomDrawer/CustomDrawerContent';
 import { DrawerParamList } from '../../types';
-import { Header } from '@/ui/Header';
 import { LinearGradient } from 'expo-linear-gradient';
 
+const Drawer = createDrawerNavigator<DrawerParamList>();
+
 const MainAppStack = () => {
-	const Drawer = createDrawerNavigator<DrawerParamList>();
 	const dispatch = useAppDispatch();
 
 	useEffect(() => {
@@ -36,10 +36,7 @@ const MainAppStack = () => {
 				name="HomeScreen"
 				component={Home}
 				options={{
-					headerTitle: 'Home',
-					headerBackground: () => (
-						<LinearGradient colors={['#000428', '#004e92']} style={{ flex: 1 }} />
-					),
+					headerShown: false,
 					drawerLabel: 'Home',
 					drawerIcon: ({ color }) => <Entypo name="home" size={24} color={color} />,
 				}}

@@ -1,5 +1,5 @@
 import { View, Pressable, FlatList, Modal, Share, Alert } from 'react-native';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
 	Card,
 	CardContent,
@@ -15,7 +15,7 @@ import { theme } from '../../ui/theme';
 import { EmptyState } from '../../ui/EmptyState';
 import SportIcon from '../../ui/SportIcon';
 import Entypo from '@expo/vector-icons/Entypo';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import {
 	clearSelectedLeague,
 	createNewLeague,
@@ -46,6 +46,13 @@ export default function MyLeagues() {
 	const [creating, setCreating] = useState(false);
 	const dispatch = useAppDispatch();
 	const [showCreateModal, setShowCreateModal] = useState(false);
+	const route = useRoute<RouteProp<LeaguesStackParamList, 'MyLeagues'>>();
+	useEffect(() => {
+		if (route.params?.create) {
+			setShowCreateModal(true);
+			nav.setParams({ create: false });
+		}
+	}, [route.params?.create, nav]);
 	const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
 	const [confirmText, setConfirmText] = useState('');
 	const [inviting, setInviting] = useState(false);

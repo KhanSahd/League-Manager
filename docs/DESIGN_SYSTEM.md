@@ -1,6 +1,16 @@
-# Mobile design direction · proposed
+# Mobile design system · scheduling
 
-Home.tsx and Login.tsx use a navy gradient. LeaguesScreen.tsx mixes THEME.light and ui/theme. Teams and Roster rely on older styles and edit icons. The drawer hides the main workflow and the league landing screen repeats a greeting. Keep reusable Button, Input, Header and EmptyState components where they meet accessibility checks.
+## Implemented in Sprint 1
+
+Home, game details, selectors and Schedule game share the light and dark tokens, controls and typography in `mobile/src/schedule/controls.tsx`. Expo follows system appearance. Other screens still use the original mixed themes. Confirm contrast on these screens before rollout.
+
+- Home retains the drawer. The league name switches leagues. The calendar opens a read-only season selector. Teams opens management for that league. Only owners and admins see Schedule game.
+- The next league fixture uses a navy scoreboard, team initials and a low-contrast basketball motif. The initials and colors are generated placeholders until branding is available. The first team is home. The details view identifies both sides and shows device-local time alongside the venue time.
+- Up next shows five additional fixtures initially, with more on demand. Each fixture has a single accessibility label. The list uses the returned chronological order. No team affiliation or result is inferred.
+- Schedule game uses a full-screen modal, native date and time pickers, searchable long lists, a swap control, venue field and explicit submission. Changing the venue time zone preserves the instant and changes the displayed local time. Recheck tip-off after switching zones.
+- Loading, no leagues, missing teams, no upcoming games, retry, stale data and lost permission have distinct states. The schedule stays in memory during a failed refresh. No schedule is available after a cold offline start.
+
+## Original design reference
 
 ## First screen to prove the system
 
@@ -22,7 +32,7 @@ Use team marks left, aligned times right. A live state replaces time with score 
 
 Keep the drawer during the first slice. Let Home open the selected league directly. Later test bottom tabs for Home, Schedule, League and Profile. Inside League use standings, teams and stats. Separate browsing another season from making it active. Return to the same league and week after edits.
 
-## Proposed tokens
+## Scheduling tokens
 
 | Role | Light | Dark |
 |---|---|---|

@@ -1,3 +1,7 @@
+import ScheduleGame from '../schedule/ScheduleGame';
+import { Action } from '../schedule/controls';
+import type { DrawerNavigationProp } from '@react-navigation/drawer';
+import type { DrawerParamList } from '../../types';
 import { canManageLeague } from '../permissions';
 import { confirm } from '../ui/Helper';
 import { Alert, View, FlatList, Pressable, Modal } from 'react-native';
@@ -43,6 +47,7 @@ export default function Teams() {
 	const [showSeasonModal, setShowSeasonModal] = useState(false);
 	const [newSeasonName, setNewSeasonName] = useState('');
 	const [creatingSeason, setCreatingSeason] = useState(false);
+	const [scheduling, setScheduling] = useState(false);
 	const canManage = canManageLeague(league);
 	const loading = useAppSelector((state: RootState) => state.teams.loading);
 
@@ -113,6 +118,15 @@ export default function Teams() {
 				{canManage && <Entypo name="chevron-down" size={16} color={theme.colors.primary} />}
 			</Pressable>
 
+			{canManage && <Action title="Schedule game" onPress={() => setScheduling(true)} />}
+			{scheduling && league && <ScheduleGame league={league} close={() => setScheduling(false)}
+				openTeams={() => setScheduling(false)}
+				saved={game => {
+					setScheduling(false);
+					navigation.getParent<DrawerNavigationProp<DrawerParamList>>()?.navigate('HomeScreen', {
+						leagueId, seasonId: game.seasonId, gameId: game.id,
+					});
+				}} />}
 			{loading ? null : teams?.length === 0 ? (
 				<EmptyState message="No teams in this league yet." />
 			) : (
@@ -154,7 +168,7 @@ export default function Teams() {
 			)}
 
 			{canManage && !loading && (
-				<View style={{ flex: 1, justifyContent: 'flex-end' }}>
+				<View style={{ justifyContent: 'flex-end' }}>
 					<Text
 						style={{
 							fontSize: theme.textSize.md,
