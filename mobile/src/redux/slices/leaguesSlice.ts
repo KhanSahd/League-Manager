@@ -34,7 +34,6 @@ export const createNewLeague = createAsyncThunk<
 >('leagues/createLeague', async (leagueData, thunkAPI) => {
 	try {
 		const data = await createLeague(leagueData.name, leagueData.sport);
-		console.log(data.name, data.sport);
 		return data;
 	} catch (error: any) {
 		return thunkAPI.rejectWithValue(error.message ?? 'Failed to create league');

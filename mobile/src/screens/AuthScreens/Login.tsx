@@ -1,12 +1,10 @@
 import { useState } from 'react';
-import { View } from 'react-native';
 import { api } from '../../api/client';
 import { theme } from '../../ui/theme';
 import { Input } from '../../ui/Input';
 import { Button } from '../../ui/Button';
-import * as SecureStore from 'expo-secure-store';
-import { loginSuccess, setToken } from '../../redux/slices/AuthSlice';
-import { AuthResponse, AuthStackParamList, User } from '../../../types';
+import { completeLogin } from '../../redux/slices/AuthSlice';
+import { AuthResponse, AuthStackParamList } from '../../../types';
 import { useNavigation } from '@react-navigation/native';
 import { useAppDispatch } from '../../redux/hooks';
 import { StackNavigationProp } from '@react-navigation/stack';
@@ -24,7 +22,10 @@ export default function Login() {
 	const dispatch = useAppDispatch();
 	const navigation = useNavigation<navigationProp>();
 
+	const [submitting, setSubmitting] = useState(false);
 	async function submit() {
+		if (submitting) return;
+		setSubmitting(true);
 		setError(null);
 		try {
 			const res = await api<AuthResponse>('/auth/login', {
@@ -32,13 +33,12 @@ export default function Login() {
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({ email, password }),
 			});
-			dispatch(setToken(res.token));
-			await SecureStore.setItemAsync('token', res.token);
 
-			const user = await api<User>('/me');
-			dispatch(loginSuccess({ user: user }));
+			await dispatch(completeLogin(res.token));
 		} catch (e: any) {
 			setError(e.message);
+		} finally {
+			setSubmitting(false);
 		}
 	}
 
@@ -93,10 +93,11 @@ export default function Login() {
 					/>
 				</CardContent>
 				<CardFooter className="flex-col justify-content gap-4 flex-wrap">
-					<Button onPress={submit} className="w-full">
+					<Button disabled={submitting} onPress={submit} className="w-full">
 						<Text>Login</Text>
 					</Button>
 					<Button
+						disabled={submitting}
 						onPress={() => navigation.navigate('Register')}
 						variant={'secondary'}
 						className="w-full"
@@ -104,6 +105,7 @@ export default function Login() {
 						<Text>Don&apos;t have an account? Register</Text>
 					</Button>
 					<Button
+						disabled={submitting}
 						onPress={() => navigation.navigate('Forgot-Password')}
 						variant={'ghost'}
 						className="w-full"

@@ -131,6 +131,10 @@ class SeasonAndRosterTest extends AbstractIntegrationTest {
         rest.exchange("/api/invites/redeem", HttpMethod.POST,
                 authed(Map.of("code", code), managerToken), Map.class);
 
+        ResponseEntity<Map[]> mine = rest.exchange("/api/leagues/mine", HttpMethod.GET,
+                authed(null, managerToken), Map[].class);
+        assertThat(mine.getBody()[0].get("managedTeamId")).isEqualTo(sharks.toString());
+
         ResponseEntity<Map> ownTeam = rest.exchange("/api/teams/" + sharks + "/players", HttpMethod.POST,
                 authed(Map.of("firstName", "Managed", "lastName", "Player"), managerToken), Map.class);
         assertThat(ownTeam.getStatusCode()).isEqualTo(HttpStatus.OK);

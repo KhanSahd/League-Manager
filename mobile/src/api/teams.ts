@@ -64,6 +64,7 @@ export async function addPlayer(
 export async function removePlayer(teamId: string, playerId: string): Promise<void> {
 	return api<void>(`/teams/${teamId}/players/${playerId}`, {
 		method: 'DELETE',
+		emptyResponse: true,
 	});
 }
 
@@ -75,5 +76,6 @@ export async function removePlayer(teamId: string, playerId: string): Promise<vo
 export async function deleteTeam(teamId: string): Promise<void> {
 	return api<void>(`/teams/${teamId}`, {
 		method: 'DELETE',
+		emptyResponse: true,
 	});
 }

@@ -14,7 +14,7 @@ export type LeaguesStackParamList = {
 	'Join Leagues': undefined;
 	MyLeagues: undefined;
 	Teams: { leagueId: string };
-	Roster: { teamId: string; teamName?: string };
+	Roster: { leagueId: string; teamId: string; teamName?: string };
 };
 
 export type DrawerParamList = {
@@ -24,8 +24,8 @@ export type DrawerParamList = {
 
 // Redux initial States
 export type AuthState = {
+	signOutFailed?: boolean;
 	user: User | null;
-	token: string | null;
 	loading: boolean;
 	ready: boolean;
 	error: string | null;
@@ -84,6 +84,7 @@ export type League = {
 	id: string;
 	name: string;
 	slug: string;
+	managedTeamId?: string | null;
 	sport: Sport;
 	role: LeagueRole;
 };

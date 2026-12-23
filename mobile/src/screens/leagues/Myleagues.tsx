@@ -68,18 +68,20 @@ export default function MyLeagues() {
 	async function submit() {
 		if (!createName || !createSport) return;
 		setCreating(true);
-		console.log(createName, createSport);
-		await dispatch(createNewLeague({ name: createName, sport: createSport }));
-		clearValues();
+		const result = await dispatch(createNewLeague({ name: createName, sport: createSport }));
 		setCreating(false);
+		if (createNewLeague.rejected.match(result)) return Alert.alert('Could not create league', result.payload);
+		clearValues();
+		setShowCreateModal(false);
 	}
 
 	async function updateLeague() {
 		if (!updateName || !updateSport) return;
 		const id = selectedLeague?.id;
 		if (!id) return;
-		console.log(updateName, updateSport);
-		await dispatch(updateLeagueInfo({ id, name: updateName, sport: updateSport }));
+		const result = await dispatch(updateLeagueInfo({ id, name: updateName, sport: updateSport }));
+		if (updateLeagueInfo.rejected.match(result)) return Alert.alert('Could not update league', result.payload ?? result.error.message);
+		clearValues();
 	}
 
 	function setValuesFromLeague(league: League) {
@@ -95,10 +97,12 @@ export default function MyLeagues() {
 		dispatch(clearSelectedLeague());
 	}
 
-	function deleteLeague() {
-		if (selectedLeague?.id) {
-			dispatch(doDeleteLeague(selectedLeague?.id));
-		}
+	async function deleteLeague() {
+		if (!selectedLeague || confirmText !== 'DELETE') return;
+		const result = await dispatch(doDeleteLeague(selectedLeague.id));
+		if (doDeleteLeague.rejected.match(result)) return Alert.alert('Could not delete league', result.payload);
+		setShowDeleteConfirmation(false);
+		setConfirmText('');
 		clearValues();
 	}
 
@@ -233,7 +237,7 @@ export default function MyLeagues() {
 							</View>
 						</CardContent>
 						<CardFooter className="flex-col gap-2">
-							<Button onPress={submit} className="w-full">
+							<Button onPress={submit} disabled={creating} className="w-full">
 								<Text>{creating ? 'Creating...' : 'Create'}</Text>
 							</Button>
 							<Button
@@ -292,13 +296,7 @@ export default function MyLeagues() {
 									<View className="flex-col justify-center w-full gap-2">
 										<Button
 											variant={'destructive'}
-											onPress={async () => {
-												if (selectedLeague && confirmText === 'DELETE') {
-													await deleteLeague();
-													setShowDeleteConfirmation(false);
-													clearValues();
-												}
-											}}
+											onPress={deleteLeague}
 										>
 											<Text numberOfLines={1} adjustsFontSizeToFit={true}>
 												Delete League
@@ -349,14 +347,7 @@ export default function MyLeagues() {
 							<Input placeholder="League name" value={updateName} onChangeText={setUpdateName} />
 							<Sports onDataChange={setUpdateSport} currentSport={updateSport} />
 							<Button
-								onPress={async () => {
-									if (selectedLeague) {
-										if (updateSport) {
-											await updateLeague();
-											clearValues();
-										}
-									}
-								}}
+								onPress={updateLeague}
 							>
 								<Text>Update League</Text>
 							</Button>

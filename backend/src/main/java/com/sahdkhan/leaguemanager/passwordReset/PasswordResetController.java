@@ -3,7 +3,7 @@ package com.sahdkhan.leaguemanager.passwordReset;
 import com.sahdkhan.leaguemanager.responses.ApiResponse;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import org.springframework.http.HttpStatus;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -18,14 +18,13 @@ public class PasswordResetController
         this.resetService = resetService;
     }
 
-    record ResetRequest(@Email String email) {}
+    record ResetRequest(@NotBlank @Email String email) {}
 
-    record ResetInfo( @Email String token, @NotBlank String password ) {}
+    record ResetInfo( @NotBlank String token, @NotBlank String password ) {}
 
     @PostMapping("/forgot-password")
-    public ResponseEntity<ApiResponse> requestReset( @RequestBody ResetRequest request)
+    public ResponseEntity<ApiResponse> requestReset( @Valid @RequestBody ResetRequest request)
     {
-        System.out.println("RESET ENDPOINT HIT");
         resetService.processRequest(request.email());
         return ResponseEntity.ok(
                 new ApiResponse("If the email is registered, you'll get a reset link")
@@ -33,16 +32,9 @@ public class PasswordResetController
     }
 
     @PostMapping("/reset-password")
-    public ResponseEntity<String> submitPasswordReset( @RequestBody ResetInfo request )
+    public ResponseEntity<ApiResponse> submitPasswordReset( @Valid @RequestBody ResetInfo request )
     {
-        try
-        {
-            resetService.resetPassword( request.token, request.password );
-            return ResponseEntity.ok("Password Successfully Updated");
-        }
-        catch ( Exception e )
-        {
-            return ResponseEntity.status( HttpStatus.BAD_REQUEST).body(e.getMessage());
-        }
+        resetService.resetPassword(request.token(), request.password());
+        return ResponseEntity.ok(new ApiResponse("Password successfully updated"));
     }
 }

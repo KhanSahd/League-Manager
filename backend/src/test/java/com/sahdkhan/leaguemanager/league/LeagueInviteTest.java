@@ -11,6 +11,9 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.Map;
 import java.util.UUID;
 
@@ -43,6 +46,56 @@ class LeagueInviteTest extends AbstractIntegrationTest {
         return UUID.fromString((String) response.getBody().get("id"));
     }
 
+    @Autowired
+    private LeagueInviteRepository invites;
+
+    @Test
+    void grantPolicyAppliesToNewAndLegacyCodes() {
+        String owner = registerAndLogin(UUID.randomUUID() + "@example.com");
+        UUID league = createLeague(owner);
+        String url = "/api/leagues/" + league + "/invites";
+        for (String role : List.of("OWNER", "ADMIN", "TEAM_MANAGER")) {
+            assertThat(rest.postForEntity(url, authed(Map.of("role", role), owner), Map.class)
+                    .getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        }
+        UUID other = createLeague(owner);
+        Object foreignTeam = rest.postForEntity("/api/teams/league/" + other,
+                authed(Map.of("name", "Visitors"), owner), Map.class).getBody().get("id");
+        for (String role : List.of("TEAM_MANAGER", "MEMBER")) {
+            assertThat(rest.postForEntity(url, authed(Map.of("role", role, "teamId", foreignTeam), owner), Map.class)
+                    .getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        }
+        for (String role : List.of("SPECTATOR", "SCOREKEEPER")) {
+            assertThat(rest.postForEntity(url, authed(Map.of("role", role), owner), Map.class)
+                    .getStatusCode()).isEqualTo(HttpStatus.OK);
+        }
+        String code = (String) rest.postForEntity(url, authed(Map.of("role", "MEMBER"), owner), Map.class)
+                .getBody().get("code");
+        LeagueInvite legacy = invites.save(new LeagueInvite(invites.findByCode(code).orElseThrow().getLeague(),
+                "OLD" + code, LeagueRole.ADMIN, null, null, null));
+        String joiner = registerAndLogin(UUID.randomUUID() + "@example.com");
+        assertThat(rest.postForEntity("/api/invites/redeem", authed(Map.of("code", legacy.getCode()), joiner),
+                Map.class).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void onlyOneConcurrentCallerGetsTheLastUse() throws Exception {
+        String owner = registerAndLogin(UUID.randomUUID() + "@example.com");
+        UUID league = createLeague(owner);
+        String code = (String) rest.postForEntity("/api/leagues/" + league + "/invites",
+                authed(Map.of("role", "MEMBER", "maxUses", 1), owner), Map.class).getBody().get("code");
+        String first = registerAndLogin(UUID.randomUUID() + "@example.com");
+        String second = registerAndLogin(UUID.randomUUID() + "@example.com");
+        var gate = new CompletableFuture<Void>();
+        var requests = List.of(first, second).stream().map(token -> gate.thenApplyAsync(ignored ->
+                rest.postForEntity("/api/invites/redeem", authed(Map.of("code", code), token), Map.class)
+                        .getStatusCode().value())).toList();
+        gate.complete(null);
+        assertThat(List.of(requests.get(0).get(15, TimeUnit.SECONDS), requests.get(1).get(15, TimeUnit.SECONDS)))
+                .containsExactlyInAnyOrder(200, 400);
+        assertThat(invites.findByCode(code).orElseThrow().getUses()).isEqualTo(1);
+    }
+
     @Test
     void redeemingAValidCode_addsTheCallerAsAMember() {
         String ownerToken = registerAndLogin("owner-" + UUID.randomUUID() + "@example.com");
@@ -59,8 +112,8 @@ class LeagueInviteTest extends AbstractIntegrationTest {
         assertThat(redeem.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(redeem.getBody().get("role")).isEqualTo("MEMBER");
 
-        ResponseEntity<Map> teams = rest.exchange("/api/teams/league/" + leagueId, HttpMethod.GET,
-                authed(null, joinerToken), Map.class);
+        ResponseEntity<Map[]> teams = rest.exchange("/api/teams/league/" + leagueId, HttpMethod.GET,
+                authed(null, joinerToken), Map[].class);
         assertThat(teams.getStatusCode()).isEqualTo(HttpStatus.OK);
     }
 

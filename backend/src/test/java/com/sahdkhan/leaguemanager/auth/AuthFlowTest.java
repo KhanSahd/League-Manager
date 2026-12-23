@@ -1,7 +1,17 @@
 package com.sahdkhan.leaguemanager.auth;
 
 import com.sahdkhan.leaguemanager.AbstractIntegrationTest;
+import com.sahdkhan.leaguemanager.passwordReset.ResetToken;
+import com.sahdkhan.leaguemanager.passwordReset.ResetTokenRepository;
+import com.sahdkhan.leaguemanager.user.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import java.time.LocalDateTime;
+import java.security.MessageDigest;
+import java.util.Base64;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
@@ -11,6 +21,43 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class AuthFlowTest extends AbstractIntegrationTest {
+
+    @Test
+    void missingOrInvalidSessionReturns401() {
+        assertThat(rest.getForEntity("/api/me", String.class).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth("invalid");
+        ResponseEntity<Map> response = rest.exchange("/api/me", HttpMethod.GET, new HttpEntity<>(headers), Map.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(response.getBody()).containsKey("message");
+    }
+
+    @Autowired private UserRepository users;
+    @Autowired private ResetTokenRepository resetTokens;
+
+    @Test
+    void resetAcceptsOnlyAnUnexpiredTokenOnce() throws Exception {
+        String email = UUID.randomUUID() + "@example.com";
+        rest.postForEntity("/api/auth/register", registerRequest(email), Map.class);
+        String raw = UUID.randomUUID().toString();
+        ResetToken row = new ResetToken();
+        row.setUser(users.findByEmail(email).orElseThrow());
+        row.setToken(Base64.getUrlEncoder().withoutPadding().encodeToString(
+                MessageDigest.getInstance("SHA-256").digest(raw.getBytes(java.nio.charset.StandardCharsets.UTF_8))));
+        row.setExpiresAt(LocalDateTime.now().minusMinutes(1));
+        resetTokens.save(row);
+        String url = "/api/password-reset/reset-password";
+        Map<String, String> body = Map.of("token", raw, "password", "updated-password");
+        assertThat(rest.postForEntity(url, body, Map.class).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        row.setExpiresAt(LocalDateTime.now().plusMinutes(1));
+        resetTokens.save(row);
+        assertThat(rest.postForEntity(url, Map.of("token", raw, "password", ""), Map.class)
+                .getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(rest.postForEntity(url, body, Map.class).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(rest.postForEntity(url, body, Map.class).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(rest.postForEntity("/api/auth/login", Map.of("email", email, "password", "updated-password"),
+                Map.class).getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
 
     private Map<String, String> registerRequest(String email) {
         return Map.of(

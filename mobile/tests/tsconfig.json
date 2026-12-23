@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    "baseUrl": "..",
+    "rootDir": "..",
+    "outDir": "../dist/tests",
+    "strict": true,
+    "skipLibCheck": true,
+    "types": ["react-native","node"]
+  },
+  "include": ["../src/api/**/*.ts", "../src/redux/store.ts", "../src/permissions.ts"]
+}

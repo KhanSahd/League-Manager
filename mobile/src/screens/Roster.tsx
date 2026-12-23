@@ -1,4 +1,5 @@
-import { View, FlatList, TouchableOpacity } from 'react-native';
+import { canManageRoster } from '../permissions';
+import { Alert, View, FlatList, TouchableOpacity } from 'react-native';
 import { useEffect, useState } from 'react';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
@@ -21,12 +22,13 @@ import { RouteProp, useRoute } from '@react-navigation/native';
 export default function Roster() {
 	type routeProp = RouteProp<LeaguesStackParamList, 'Roster'>;
 	const route = useRoute<routeProp>();
-	const { teamId } = route.params;
+	const { leagueId, teamId } = route.params;
 
 	const dispatch = useAppDispatch();
 	const players = useAppSelector((state: RootState) => state.players.players);
 	const loading = useAppSelector((state: RootState) => state.players.loading);
-	const canDelete = true;
+	const league = useAppSelector(state => state.leagues.leagues?.find(item => item.id === leagueId));
+	const canEdit = canManageRoster(league, teamId);
 
 	const [firstName, setFirstName] = useState('');
 	const [lastName, setLastName] = useState('');
@@ -36,14 +38,11 @@ export default function Roster() {
 	const [inEditMode, setInEditMode] = useState(false);
 	const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
-	async function load() {
-		await dispatch(fetchPlayersForTeam({ teamId }));
-	}
 
 	async function submit() {
-		if (!firstName || !lastName) return;
+		if (creating || !firstName || !lastName) return;
 		setCreating(true);
-		await dispatch(
+		const result = await dispatch(
 			addPlayerToTeam({
 				teamId,
 				firstName,
@@ -52,11 +51,15 @@ export default function Roster() {
 				position: position || undefined,
 			})
 		);
+		setCreating(false);
+		if (addPlayerToTeam.rejected.match(result)) {
+			Alert.alert('Could not add player', result.payload);
+			return;
+		}
 		setFirstName('');
 		setLastName('');
 		setJerseyNumber('');
 		setPosition('');
-		setCreating(false);
 	}
 
 	function addToSelectedIds(playerId: string) {
@@ -68,8 +71,8 @@ export default function Roster() {
 	}
 
 	useEffect(() => {
-		load();
-	}, []);
+		dispatch(fetchPlayersForTeam({ teamId }));
+	}, [dispatch, teamId]);
 
 	return (
 		<View
@@ -88,7 +91,7 @@ export default function Roster() {
 					alignItems: 'center',
 				}}
 			>
-				{canDelete && (
+				{canEdit && (
 					<Entypo
 						name="edit"
 						size={24}
@@ -114,7 +117,7 @@ export default function Roster() {
 									gap: theme.spacing.sm,
 								}}
 							>
-								{inEditMode && canDelete && (
+								{inEditMode && canEdit && (
 									<TouchableOpacity
 										style={{
 											borderRadius: 100,
@@ -168,7 +171,7 @@ export default function Roster() {
 				/>
 			)}
 
-			{!inEditMode ? (
+			{!canEdit || loading ? null : !inEditMode ? (
 				<Card>
 					<Text
 						style={{
@@ -213,17 +216,22 @@ export default function Roster() {
 					</Button>
 				</Card>
 			) : (
-				canDelete && (
+				canEdit && (
 					<Button
 						variant="destructive"
 						onPress={async () => {
 							const shouldDelete = await confirm(
 								`Are you sure you want to remove ${selectedIds.length} player(s)?`
 							);
-							if (!shouldDelete) return;
+							if (!shouldDelete || !canEdit) return;
 
 							for (const playerId of selectedIds) {
-								await dispatch(removePlayerFromTeam({ teamId, playerId }));
+								const result = await dispatch(removePlayerFromTeam({ teamId, playerId }));
+								if (removePlayerFromTeam.rejected.match(result)) {
+									Alert.alert('Could not remove player', result.payload);
+									return;
+								}
+								removeFromSelectedIds(playerId);
 							}
 
 							setSelectedIds([]);

@@ -49,12 +49,27 @@ public class LeagueInviteService {
         return invites.findByLeague( league );
     }
 
+    // Validate on redemption too, so old codes cannot bypass the current grant policy.
+    private void validateGrant(LeagueRole role, UUID teamId) {
+        switch (role) {
+            case TEAM_MANAGER -> {
+                if (teamId == null) throw new IllegalArgumentException("A manager needs a team");
+            }
+            case MEMBER, SPECTATOR, SCOREKEEPER -> {
+                if (teamId != null) throw new IllegalArgumentException("Only managers can have a team scope");
+            }
+            default -> throw new IllegalArgumentException("This role cannot be granted by invite");
+        }
+    }
+
     public LeagueInvite createInvite(
             UUID leagueId, LeagueRole role, Instant expiresAt, Integer maxUses, UUID teamId, UUID userId
     ) {
         League league = leagues.findById( leagueId ).orElseThrow();
         access.requireAdmin( league, users.findById( userId ).orElseThrow() );
 
+        validateGrant(role, teamId);
+        if (maxUses != null && maxUses < 1) throw new IllegalArgumentException("Invalid use limit");
         Team team = null;
         if ( teamId != null ) {
             team = teams.findById( teamId ).orElseThrow();
@@ -81,9 +96,14 @@ public class LeagueInviteService {
 
     @Transactional
     public LeagueMember redeem( String code, UUID userId ) {
-        LeagueInvite invite = invites.findByCode( code.toUpperCase() )
+        LeagueInvite invite = invites.findForUpdateByCode( code.trim().toUpperCase(java.util.Locale.ROOT) )
                 .orElseThrow( () -> new IllegalArgumentException( "Invite code not found" ) );
 
+        Team team = invite.getTeam();
+        validateGrant(invite.getRole(), team == null ? null : team.getId());
+        if (team != null && !team.getLeague().getId().equals(invite.getLeague().getId())) {
+            throw new IllegalArgumentException("Invalid team scope");
+        }
         if ( invite.isExpired() ) {
             throw new IllegalArgumentException( "This invite code has expired" );
         }

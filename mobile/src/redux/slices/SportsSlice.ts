@@ -27,7 +27,6 @@ const sportsSlice = createSlice({
 	reducers: {
 		setSelectedSport: (state, action) => {
 			state.selectedSport = action.payload;
-			console.log(state.selectedSport);
 		},
 	},
 	extraReducers: (builder) => {

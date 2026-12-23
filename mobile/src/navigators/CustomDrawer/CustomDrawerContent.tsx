@@ -3,7 +3,6 @@ import {
   DrawerItem,
   DrawerItemList,
 } from "@react-navigation/drawer";
-import * as SecureStore from "expo-secure-store";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
 import { logout } from "@/redux/slices/AuthSlice";
 import { Image, View } from "react-native";
@@ -16,7 +15,6 @@ const CustomDrawerContent = (props: any) => {
   const user = useAppSelector((state: RootState) => state.auth.user);
 
   async function doLogOut() {
-    await SecureStore.deleteItemAsync("token");
     dispatch(logout());
   }
 

@@ -26,11 +26,11 @@ public class AuthController {
     }
 
     /** Data transfer object for authentication requests. */
-    record AuthLoginRequest(@Email String email, @NotBlank String password) {}
+    record AuthLoginRequest(@NotBlank @Email String email, @NotBlank String password) {}
 
     record AuthRegisterRequest(@NotBlank String firstName,
                                @NotBlank String lastName,
-                               @Email String email,
+                               @NotBlank @Email String email,
                                @NotBlank String password) {};
 
     /** Data transfer object for authentication responses. */

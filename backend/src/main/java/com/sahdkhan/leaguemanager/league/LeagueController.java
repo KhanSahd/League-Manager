@@ -45,13 +45,18 @@ public class LeagueController {
             String name,
             String slug,
             SportResponse sport,
-            LeagueRole role
+            LeagueRole role,
+            UUID managedTeamId
     ) {}
 
     private LeagueResponse toResponse(League league, LeagueRole role) {
+        return toResponse(league, role, null);
+    }
+
+    private LeagueResponse toResponse(League league, LeagueRole role, UUID managedTeamId) {
         Sport sport = league.getSport();
         SportResponse sportResponse = sport == null ? null : new SportResponse(sport.getId(), sport.getName());
-        return new LeagueResponse(league.getId(), league.getName(), league.getSlug(), sportResponse, role);
+        return new LeagueResponse(league.getId(), league.getName(), league.getSlug(), sportResponse, role, managedTeamId);
     }
 
     @PostMapping
@@ -85,7 +90,8 @@ public class LeagueController {
     ) {
         return leagues.myLeagues(principal.userId())
                 .stream()
-                .map(m -> toResponse(m.getLeague(), m.getRole()))
+                .map(m -> toResponse(m.getLeague(), m.getRole(),
+                        m.getRole() == LeagueRole.TEAM_MANAGER && m.getTeam() != null ? m.getTeam().getId() : null))
                 .toList();
     }
 

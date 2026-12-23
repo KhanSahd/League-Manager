@@ -7,14 +7,12 @@ import { Button } from '../../ui/Button';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { AuthResponse, AuthStackParamList } from '../../../types';
-import * as SecureStore from 'expo-secure-store';
-import { loginSuccess, setToken } from '../../redux/slices/AuthSlice';
+import { completeLogin } from '../../redux/slices/AuthSlice';
 import { useAppDispatch } from '../../redux/hooks';
 import { Text } from '@/ui/text';
 import { Card, CardContent, CardFooter, CardHeader } from '@/ui/Card';
 import { Label } from '@/ui/label';
 
-type User = { id: string; firstName: string; lastName: string; email: string };
 
 const Register = () => {
 	type navigationProp = StackNavigationProp<AuthStackParamList>;
@@ -28,7 +26,11 @@ const Register = () => {
 	const navigation = useNavigation<navigationProp>();
 	const dispatch = useAppDispatch();
 
+	const [submitting, setSubmitting] = useState(false);
 	async function submit() {
+		if (submitting) return;
+		if (password !== confirmedPassword) return setError('Passwords do not match.');
+		setSubmitting(true);
 		setError(null);
 		try {
 			const res = await api<AuthResponse>('/auth/register', {
@@ -36,13 +38,11 @@ const Register = () => {
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({ firstName, lastName, email, password }),
 			});
-			await SecureStore.setItemAsync('token', res.token);
-			dispatch(setToken(res.token));
-			const user = await api<User>('/me');
-			dispatch(loginSuccess({ user: user }));
-			//   router.replace("/home");
+			await dispatch(completeLogin(res.token));
 		} catch (e: any) {
 			setError(e.message);
+		} finally {
+			setSubmitting(false);
 		}
 	}
 
@@ -123,10 +123,11 @@ const Register = () => {
 					/>
 				</CardContent>
 				<CardFooter className="flex-col gap-3 w-full">
-					<Button onPress={submit} className="w-full">
+					<Button disabled={submitting} onPress={submit} className="w-full">
 						<Text>Register</Text>
 					</Button>
 					<Button
+						disabled={submitting}
 						onPress={() => navigation.navigate('Login')}
 						variant="secondary"
 						className="w-full"

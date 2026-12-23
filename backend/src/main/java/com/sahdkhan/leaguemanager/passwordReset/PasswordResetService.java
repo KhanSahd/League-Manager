@@ -76,7 +76,6 @@ public class PasswordResetService
         Optional<User> userOpt = users.findByEmail(email);
 
         if (userOpt.isEmpty()) {
-            System.out.println("user not found for email: " + email);
             return; // silently ignore to avoid revealing which emails are registered
         }
 
@@ -97,7 +96,7 @@ public class PasswordResetService
         }
         catch ( ResendException e )
         {
-            throw new UnableToSendEmailException( e.getMessage() );
+            throw new UnableToSendEmailException("Could not send reset email");
         }
     }
 
@@ -119,14 +118,14 @@ public class PasswordResetService
         mailSender.emails().send(params);
     }
 
+    @Transactional
     public void resetPassword(String token, String newPassword)
     {
-        ResetToken validToken = resetTokenRepository.findByToken( token )
-                .orElseThrow(() -> new IllegalArgumentException("Invalid Token"));
+        ResetToken validToken = resetTokenRepository.findByToken(hashToken(token))
+                .orElseThrow(() -> new IllegalArgumentException("Invalid or expired reset link"));
 
         if (validToken.isExpired()) {
-            resetTokenRepository.delete(validToken);
-            throw new IllegalStateException("Token has expired");
+            throw new IllegalArgumentException("Invalid or expired reset link");
         }
 
         User userToUpdate = validToken.getUser();

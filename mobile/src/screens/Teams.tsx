@@ -1,4 +1,6 @@
-import { View, FlatList, Pressable, Modal } from 'react-native';
+import { canManageLeague } from '../permissions';
+import { confirm } from '../ui/Helper';
+import { Alert, View, FlatList, Pressable, Modal } from 'react-native';
 import { useEffect, useState } from 'react';
 import { Card } from '../ui/Card';
 import { theme } from '../ui/theme';
@@ -41,50 +43,44 @@ export default function Teams() {
 	const [showSeasonModal, setShowSeasonModal] = useState(false);
 	const [newSeasonName, setNewSeasonName] = useState('');
 	const [creatingSeason, setCreatingSeason] = useState(false);
-	const role = league?.role;
-	const canDelete = role !== 'MEMBER';
-	const canManageSeasons = role === 'OWNER' || role === 'ADMIN';
+	const canManage = canManageLeague(league);
 	const loading = useAppSelector((state: RootState) => state.teams.loading);
 
-	async function load() {
-		await dispatch(fetchTeamsForLeague({ leagueId: leagueId }));
-		await dispatch(fetchSeasonsForLeague({ leagueId: leagueId }));
-	}
-
 	async function submit() {
-		if (!name) return;
+		if (!name.trim() || creating) return;
 		setCreating(true);
-		await dispatch(createTeamForLeague({ leagueId: leagueId, name: name }));
-		setName('');
-		await load();
+		const result = await dispatch(createTeamForLeague({ leagueId, name: name.trim() }));
 		setCreating(false);
+		if (createTeamForLeague.rejected.match(result)) return Alert.alert('Could not create team', result.payload);
+		setName('');
 	}
 
 	async function removeTeam(teamId: string) {
-		if (!teamId) return;
-		await dispatch(removeTeamFromLeague({ leagueId: leagueId, teamId: teamId }));
-		await load();
+		if (!await confirm('Delete this team and its rosters across all seasons?')) return;
+		const result = await dispatch(removeTeamFromLeague({ leagueId, teamId }));
+		if (removeTeamFromLeague.rejected.match(result)) Alert.alert('Could not remove team', result.payload);
 	}
 
 	async function switchToSeason(seasonId: string) {
-		await dispatch(activateSeasonById({ seasonId }));
+		const result = await dispatch(activateSeasonById({ seasonId }));
+		if (activateSeasonById.rejected.match(result)) return Alert.alert('Could not activate season', result.payload);
 		setShowSeasonModal(false);
-		await load();
 	}
 
 	async function submitNewSeason() {
-		if (!newSeasonName) return;
+		if (!newSeasonName || creatingSeason) return;
 		setCreatingSeason(true);
-		await dispatch(createSeasonForLeague({ leagueId, name: newSeasonName, activate: true }));
-		setNewSeasonName('');
+		const result = await dispatch(createSeasonForLeague({ leagueId, name: newSeasonName, activate: true }));
 		setCreatingSeason(false);
+		if (createSeasonForLeague.rejected.match(result)) return Alert.alert('Could not start season', result.payload);
+		setNewSeasonName('');
 		setShowSeasonModal(false);
-		await load();
 	}
 
 	useEffect(() => {
-		load();
-	}, []);
+		dispatch(fetchTeamsForLeague({ leagueId }));
+		dispatch(fetchSeasonsForLeague({ leagueId }));
+	}, [dispatch, leagueId]);
 
 	return (
 		<View
@@ -107,18 +103,18 @@ export default function Teams() {
 			</Text>
 
 			<Pressable
-				disabled={!canManageSeasons}
+				disabled={!canManage}
 				onPress={() => setShowSeasonModal(true)}
 				style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs }}
 			>
 				<Text style={{ color: theme.colors.primary, fontWeight: '500' }}>
 					{activeSeason?.name ?? 'Loading season...'}
 				</Text>
-				{canManageSeasons && <Entypo name="chevron-down" size={16} color={theme.colors.primary} />}
+				{canManage && <Entypo name="chevron-down" size={16} color={theme.colors.primary} />}
 			</Pressable>
 
 			{loading ? null : teams?.length === 0 ? (
-				<EmptyState message="No teams in this league. Create a team below." />
+				<EmptyState message="No teams in this league yet." />
 			) : (
 				<FlatList
 					data={teams}
@@ -127,7 +123,7 @@ export default function Teams() {
 					renderItem={({ item }) => (
 						<Pressable
 							onPress={() =>
-								navigation.navigate('Roster', { teamId: item.id, teamName: item.name })
+								navigation.navigate('Roster', { leagueId, teamId: item.id, teamName: item.name })
 							}
 						>
 							<Card>
@@ -142,7 +138,7 @@ export default function Teams() {
 									>
 										{item.name}
 									</Text>
-									{canDelete && (
+									{canManage && (
 										<Entypo
 											name="trash"
 											size={24}
@@ -157,7 +153,7 @@ export default function Teams() {
 				/>
 			)}
 
-			{!loading && (
+			{canManage && !loading && (
 				<View style={{ flex: 1, justifyContent: 'flex-end' }}>
 					<Text
 						style={{
