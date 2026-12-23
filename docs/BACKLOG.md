@@ -5,8 +5,10 @@
 - P0 API and credentials implemented. Release builds require EXPO_PUBLIC_API_URL. Empty success bodies are accepted only on void operations. Mutation failures preserve form inputs. Existing logs from previous builds still need an exposure review if retained.
 - P0 sessions and permissions implemented. Test on devices before release, including airplane mode, expired JWT, account switching and scoped roster controls. Authentication changes require deploying the backend first for consistent 401 handling and manager scope.
 - P0 invite policy approved and implemented. Existing admin and owner codes can no longer be redeemed. Existing memberships are unchanged.
-- Automated checkpoint passed with 24 backend tests in an isolated full rebuild (23 in the incremental checkout, which omitted contextLoads), 10 mobile tests and mobile typechecking. Lint has eight warnings. Android production export passed using a fictional HTTPS URL. Device verification remains open.
-- Next implementation increment is the fixture contract and migration. No scheduling work has shipped.
+- Earlier mobile checkpoint passed 10 tests and typechecking. Lint has eight warnings. Android production export passed using a fictional HTTPS URL. Device verification remains open.
+- P1 backend implemented. V5 adds Game and database integrity checks. The [scheduling API](ARCHITECTURE.md#sprint-1--game-scheduling-api) supports manual creation, safe retries and member reads by time window.
+- Scheduling verification passed all 33 backend tests with ./gradlew build --rerun-tasks in the checkout. Nine new tests cover the populated V4 upgrade, relational constraints, authorization, retries, tenant isolation, season dates, time filtering, ordering and deletion protection. No live database was migrated.
+- Next up are the Teams scheduling form and selected-league Home view. Keep the same submission UUID across network retries. Team and venue conflict detection, editing and cancellation remain separate work.
 
 ## Sprint 1 · publish one fixture
 

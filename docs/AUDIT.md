@@ -1,6 +1,6 @@
 # First-session audit · main at 7dde078
 
-Historical baseline. [Sprint progress](BACKLOG.md) supersedes the original status for API logging, session recovery, delete responses, invitation access and mobile role controls. Docker was available during Sprint 1 and the full backend suite passed after configuring the test client and correcting an array assertion.
+Historical baseline. The [scheduling API](ARCHITECTURE.md) now adds game creation and season schedules to the backend. [Sprint progress](BACKLOG.md) supersedes the original status for API logging, session recovery, delete responses, invitation access and mobile role controls. Docker was available during Sprint 1 and the full backend suite passed after configuring the test client and correcting an array assertion.
 
 Source review of both packages, CI, tests and migrations. The prior roadmap mixes completed and planned work. Specifically V3 already adds seasons and timestamps. No device walkthrough, live API, email delivery or database run was verified here.
 

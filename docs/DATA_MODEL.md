@@ -1,16 +1,21 @@
 # Domain model
 
-## Present in Flyway V1–V4
+## Present in Flyway V1–V5
 
 - User has login credentials and reset tokens. User and League connect through LeagueMember, unique per user/league with one role and optional team. Sport is a seeded catalog. League has slug, settings and branding fields.
 - League has many Team, Season, LeagueInvite and Player records. A partial unique index permits at most one active season per league. League creation initializes Season 1. Invites carry role, optional team, expiry and usage controls.
 - Player is a league person with optional user link. RosterEntry joins season, team and player with jersey and position. Unique placement per triple and unique non-null jersey per season/team. This permits several teams per season. Confirm eligibility rules with the pilot.
 
+### Game · V5
+
+A game references one league, one season and two distinct teams. Composite foreign keys enforce the league on all three references. Existing teams and seasons remain unchanged. A referenced team or league cannot be hard-deleted. The schedule index sorts by league, season, start instant and game ID. The league and request ID pair is unique.
+
+Store the start as TIMESTAMPTZ with the venue’s IANA zone separately. Keep the venue label, creator, creation and update timestamps, and version for later edits. V5 permits only SCHEDULED. Extend the status constraint in a forward migration before adding results or cancellations.
+
 ## Proposed increments
 
 | When | Relationship and invariant |
 |---|---|
-| First fixture | Game belongs to one league and season with two distinct league teams. Store start instant, IANA display zone, venue label, status, revision, creator, timestamps and unique request ID within league. Index league, season, start and id. Use composite foreign keys to enforce shared league with season and teams. |
 | Competition | Add SeasonTeam for participating teams if leagues rotate entrants. Division belongs to season and groups entrants. Agree cross-division games before enforcing assignments. Normalize Venue and Court when checking conflicts. |
 | Results | Scheduled → final or canceled. Rescheduling retains identity. Keep immutable result revisions including actor and reason, one current result per game. Validate nonnegative basketball scores and tie/forfeit policy. Only eligible finals count. Recompute standings after corrections. |
 | Registration | Registration joins season, entrant and player with eligibility status. WaiverVersion and Acceptance retain wording version, signer and timestamp. Payment and Refund store provider IDs, currency, integer minor units and status. Deduplicate webhook IDs. Reconcile independently of roster membership. |

@@ -16,12 +16,40 @@ Deploy the server first. GET /api/leagues/mine adds nullable managedTeamId. Olde
 
 Password reset completion accepts the emailed token and a nonblank password. The service hashes the presented token, locks the matching row and updates the password and consumes the token in one transaction. POST /api/password-reset/reset-password now returns a JSON message on success. This fixes server redemption only. Email still targets localhost and the mobile reset route remains unfinished. Existing JWTs are not revoked by changing a password.
 
-## Proposed first game contract · discuss before implementation
+## Sprint 1 · game scheduling API
 
-- POST /api/leagues/{leagueId}/seasons/{seasonId}/games accepts homeTeamId, awayTeamId, startsAt with offset, venue, timeZone and a client request ID. Check authenticated owner/admin and all relationships in one transaction. Return 201 with the game. A matching retry returns the original game, conflicting reuse returns 409.
-- GET on the same collection returns a stable startsAt/id order with team names and game status for members. Filter by time window. Expose no contact data. Home selects the first upcoming game in the selected league and labels that scope. Do not claim the user is playing without a verified player link.
-- Return field errors for invalid inputs, 401 for expired authentication, 403 for denied actions and 409 for conflicts. Standardize errors with code, message, field errors and request ID. Scope client cache by user, league and season. Revalidate on focus and invalidate after writes.
-- Next add versioned reschedule, cancellation and finalization commands with actor and reason. Derive standings from authoritative finals. Track request failures, rejected writes, latency and corrections by operation without logging personal payloads. Test backups and restore before pilot.
+Use a bearer token on `/api/leagues/{leagueId}/seasons/{seasonId}/games`. The caller explicitly selects the season, including when preparing a future season. Scheduling does not change the active roster season.
+
+### POST · owner or admin
+
+All fields are required. Generate one UUID per intended submission and retain it for retries. Example using fictional team IDs follows.
+
+```json
+{
+  "requestId": "2751d725-8eb1-406d-9dcf-70f9f57a231a",
+  "homeTeamId": "dfda5a17-dba1-4efe-aae5-e8aa7a22f441",
+  "awayTeamId": "984b0869-0200-4c75-a4a2-17b2f8d19153",
+  "startsAt": "2028-01-02T19:30:00-05:00",
+  "timeZone": "America/Toronto",
+  "venue": "East Gym"
+}
+```
+
+- Supply a start with an explicit offset or Z. This determines the instant. The IANA zone determines the venue date for inclusive season bounds and display. A UTC value is valid for any venue. The example returns `2028-01-03T00:30:00Z` and belongs to January 2 in Toronto. Undated seasons have no date restriction. Venue is a nonblank label of at most 255 characters.
+- A new write returns 201. Replaying the same league request ID and normalized values returns 200 with the same game. A changed payload, including a different season, returns 409. Normalize start to microseconds and strip surrounding venue whitespace. Distinct request IDs can create overlapping games. Court availability and team collision rules are future work.
+- A short pessimistic league lock serializes scheduling transactions within a league. The unique database constraint also prevents duplicate keys. Before shipping edits, retain the original submission for replay comparison separately from mutable game fields.
+
+### GET · any league member
+
+The result is an array ordered by start, then UUID. Optional `from` is inclusive and `to` exclusive. Use ISO timestamps with offsets or Z, encoding positive offset signs as %2B. For example, `?from=2028-01-03T00:00:00Z&to=2028-01-04T00:00:00Z` selects a UTC day. Without filters the full season is returned.
+
+GET items and POST responses contain id, leagueId, seasonId, homeTeamId, homeTeamName, awayTeamId, awayTeamName, startsAt, timeZone, venue, status and revision. A new game is SCHEDULED at revision 0. Creator and submission IDs stay private.
+
+Invalid inputs return 400 with code, message, fieldErrors and requestId. A conflicting retry returns 409 with the reused ID. Existing security and lookup errors retain the shared API format. Missing authentication returns 401, insufficient privileges 403, and an unknown league or a season outside the specified league 404.
+
+### Next steps
+
+Home should show the first upcoming league game and label the selected league. Cache by account, league and season, revalidate on focus and invalidate after writes. Later add versioned reschedule, cancellation and finalization commands with actor and reason.
 
 ## Later clients
 
