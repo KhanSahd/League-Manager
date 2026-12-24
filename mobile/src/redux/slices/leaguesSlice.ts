@@ -1,4 +1,4 @@
-import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
+import { createSlice, createAsyncThunk, isAnyOf } from '@reduxjs/toolkit';
 import { createLeague, deleteLeague, getMyLeagues, updateLeague } from '../../api/league';
 import { League, LeagueState, Sport, UpdateLeagueRequest } from '../../../types';
 import { RootState } from '../store';
@@ -55,7 +55,6 @@ export const doDeleteLeague = createAsyncThunk<
 
 const initialState: LeagueState = {
 	leagues: null,
-	selectedLeague: null,
 	loading: false,
 	error: null,
 };
@@ -63,76 +62,42 @@ const initialState: LeagueState = {
 const leaguesSlice = createSlice({
 	name: 'leagues',
 	initialState,
-	reducers: {
-		setSelectedLeague(state, action: PayloadAction<League>) {
-			state.selectedLeague = action.payload;
-		},
-		clearSelectedLeague(state) {
-			state.selectedLeague = null;
-		},
-		setSelectedLeagueById(state, action: PayloadAction<League>) {
-			state.selectedLeague = state.leagues?.find((l) => l.id === action.payload.id) || null;
-		},
-		// setEditingLeague(state, action: PayloadAction<League>)
-		// {
-		//     state.editingLeague = action.payload;
-		// },
-		// clearEditingLeague(state) {
-		//     state.editingLeague = null;
-		// }
-	},
+	reducers: {},
 	extraReducers(builder) {
 		builder
-			.addCase(fetchMyLeagues.pending, (state) => {
+			.addCase(fetchMyLeagues.pending, (state, action) => {
+				state.refreshId = action.meta.requestId;
 				state.loading = true;
 				state.error = null;
 			})
-			.addCase(fetchMyLeagues.fulfilled, (state, action: PayloadAction<League[]>) => {
+			.addCase(fetchMyLeagues.fulfilled, (state, action) => {
+				if (state.refreshId !== action.meta.requestId) return;
+				state.refreshId = undefined;
 				state.loading = false;
 				state.leagues = action.payload;
 			})
 			.addCase(fetchMyLeagues.rejected, (state, action) => {
+				if (state.refreshId !== action.meta.requestId) return;
+				state.refreshId = undefined;
 				state.loading = false;
-				state.error = action.payload ?? 'Failed to fetch leagues';
+				state.error = 'Couldn’t refresh your leagues. Check your connection and try again.';
 			})
-			.addCase(updateLeagueInfo.pending, (state) => {
-				state.loading = true;
+			// A refresh started before a write may still contain the old membership list.
+			.addCase(updateLeagueInfo.fulfilled, (state, { payload }) => {
+				state.leagues = state.leagues?.map(item => item.id === payload.id ? payload : item) ?? null;
+			})
+			.addCase(createNewLeague.fulfilled, (state, { payload }) => {
+				state.leagues = [...(state.leagues ?? []).filter(item => item.id !== payload.id), payload];
+			})
+			.addCase(doDeleteLeague.fulfilled, (state, { payload }) => {
+				state.leagues = state.leagues?.filter(item => item.id !== payload.id) ?? null;
+			})
+			.addMatcher(isAnyOf(createNewLeague.fulfilled, updateLeagueInfo.fulfilled, doDeleteLeague.fulfilled), state => {
+				state.refreshId = undefined;
+				state.loading = false;
 				state.error = null;
-			})
-			.addCase(updateLeagueInfo.fulfilled, (state, action: PayloadAction<League>) => {
-				state.loading = false;
-				state.selectedLeague = null;
-				state.leagues =
-					state.leagues?.map((l) => (l.id === action.payload.id ? action.payload : l)) || null;
-			})
-			.addCase(updateLeagueInfo.rejected, (state, action) => {
-				state.loading = false;
-				state.error = action.payload ?? 'Failed to update league';
-			})
-			.addCase(createNewLeague.pending, (state) => {
-				state.loading = true;
-				state.error = null;
-			})
-			.addCase(createNewLeague.fulfilled, (state, action: PayloadAction<League>) => {
-				state.loading = false;
-				state.leagues = [...(state.leagues || []), action.payload];
-			})
-			.addCase(createNewLeague.rejected, (state, action) => {
-				state.loading = false;
-				state.error = action.payload ?? 'Failed to create league';
-			})
-			.addCase(doDeleteLeague.fulfilled, (state, action: PayloadAction<League>) => {
-				state.loading = false;
-				state.leagues = state.leagues?.filter((l) => l.id !== action.payload.id) || null;
-			})
-			.addCase(doDeleteLeague.rejected, (state, action) => {
-				state.loading = false;
-				state.error = action.payload ?? 'Failed to delete league';
 			});
 	},
 });
-
-export const { setSelectedLeague, clearSelectedLeague, setSelectedLeagueById } =
-	leaguesSlice.actions;
 
 export default leaguesSlice.reducer;

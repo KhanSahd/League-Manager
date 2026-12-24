@@ -1,48 +1,21 @@
 import { createStackNavigator } from '@react-navigation/stack';
+import type { AuthStackParamList } from '../../types';
+import { usePalette } from '../schedule/controls';
 import Login from '../screens/AuthScreens/Login';
 import Register from '../screens/AuthScreens/Register';
 import ForgotPassword from '../screens/AuthScreens/ForgotPassword';
-import { Header } from '../ui/Header';
-import WelcomeScreen from '@/screens/AuthScreens/WelcomeScreen';
-import { AuthStackParamList } from '../../types';
+import WelcomeScreen from '../screens/AuthScreens/WelcomeScreen';
 
-const AuthStack = () => {
-	const Stack = createStackNavigator<AuthStackParamList>();
+const Stack = createStackNavigator<AuthStackParamList>();
+
+export default function AuthStack() {
+	const c = usePalette();
 	return (
-		<Stack.Navigator>
-			<Stack.Screen
-				name="Welcome"
-				component={WelcomeScreen}
-				options={{
-					headerShown: false,
-				}}
-			/>
-			<Stack.Screen
-				name="Login"
-				component={Login}
-				options={{
-					header: () => <Header title="Login" />,
-					headerShown: true,
-				}}
-			/>
-			<Stack.Screen
-				name="Register"
-				component={Register}
-				options={{
-					header: () => <Header title="Register" />,
-					headerShown: true,
-				}}
-			/>
-			<Stack.Screen
-				name="Forgot-Password"
-				component={ForgotPassword}
-				options={{
-					header: () => <Header title="Forgot Password" />,
-					headerShown: true,
-				}}
-			/>
+		<Stack.Navigator screenOptions={{ headerShown: false, cardStyle: { backgroundColor: c.canvas } }}>
+			<Stack.Screen name="Welcome" component={WelcomeScreen} />
+			<Stack.Screen name="Login" component={Login} />
+			<Stack.Screen name="Register" component={Register} />
+			<Stack.Screen name="Forgot-Password" component={ForgotPassword} />
 		</Stack.Navigator>
 	);
-};
-
-export default AuthStack;
+}

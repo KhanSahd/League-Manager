@@ -12,7 +12,7 @@ import {
 } from './select';
 import { useAppSelector } from '@/redux/hooks';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Sport } from 'types';
+import { Sport } from '../../types';
 
 interface ChildProps {
 	onDataChange: (sport: Sport | null) => void;

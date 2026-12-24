@@ -10,9 +10,9 @@ export type AuthStackParamList = {
 };
 
 export type LeaguesStackParamList = {
-	Leagues: undefined;
+	LeagueEditor: { leagueId: string } | undefined;
 	'Join Leagues': undefined;
-	MyLeagues: { create?: boolean } | undefined;
+	MyLeagues: undefined;
 	Teams: { leagueId: string };
 	Roster: { leagueId: string; teamId: string; teamName?: string };
 };
@@ -33,13 +33,14 @@ export type AuthState = {
 
 export type LeagueState = {
 	leagues: League[] | null;
-	selectedLeague: League | null;
-	// editingLeague: League | null;
+	refreshId?: string;
 	loading: boolean;
 	error: string | null;
 };
 
 export type TeamState = {
+	leagueId?: string;
+	requestId?: string;
 	teams: Team[] | null;
 	selectedTeam: Team | null;
 	loading: boolean;
@@ -47,12 +48,16 @@ export type TeamState = {
 };
 
 export type PlayerState = {
+	teamId?: string;
+	requestId?: string;
 	players: Player[] | null;
 	loading: boolean;
 	error: string | null;
 };
 
 export type SeasonState = {
+	leagueId?: string;
+	requestId?: string;
 	seasons: Season[] | null;
 	activeSeason: Season | null;
 	loading: boolean;

@@ -1,13 +1,12 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "module": "CommonJS",
-    "baseUrl": "..",
+    "module": "Node20",
     "rootDir": "..",
     "outDir": "../dist/tests",
     "strict": true,
     "skipLibCheck": true,
     "types": ["react-native","node"]
   },
-  "include": ["../src/api/**/*.ts", "../src/redux/store.ts", "../src/permissions.ts"]
+  "include": ["../src/api/**/*.ts", "../src/redux/store.ts", "../src/permissions.ts", "../src/schedule/palette.ts", "../src/screens/AuthScreens/fields.ts", "../src/screens/teams/playerDraft.ts"]
 }

@@ -57,8 +57,6 @@ export default function ScheduleGame({ league, seasonId, close, saved, openTeams
 	useEffect(() => {
 		if (!allowed) return;
 		let current = true;
-		setLoading(true);
-		setFailed(false);
 		Promise.all([getTeams(league.id), getSeasons(league.id)]).then(([clubs, runs]) => {
 			if (!current) return;
 			setTeams(clubs);
@@ -71,6 +69,12 @@ export default function ScheduleGame({ league, seasonId, close, saved, openTeams
 		});
 		return () => { current = false; };
 	}, [league.id, seasonId, allowed, attempt]);
+
+	function retry() {
+		setLoading(true);
+		setFailed(false);
+		setAttempt(n => n + 1);
+	}
 
 	function back() {
 		if (busy.current) return;
@@ -104,7 +108,7 @@ export default function ScheduleGame({ league, seasonId, close, saved, openTeams
 		if (loading) return <ActivityIndicator accessibilityLabel="Loading teams and seasons" color={c.action} />;
 		if (failed) return <>
 			<Text accessibilityRole="alert" style={{ color: c.error }}>Couldn’t load teams and seasons.</Text>
-			<Action title="Try again" onPress={() => setAttempt(n => n + 1)} />
+			<Action title="Try again" onPress={retry} />
 		</>;
 		if (teams.length < 2 || !seasons.length) return <>
 			<Text style={[ui.body, { color: c.text }]}>
@@ -138,9 +142,10 @@ export default function ScheduleGame({ league, seasonId, close, saved, openTeams
 					<Picker key={picker} value={start} mode={picker} timeZoneName={zone}
 						display={Platform.OS === 'ios' ? 'spinner' : 'default'} themeVariant={scheme ?? 'light'}
 						style={{ alignSelf: 'center', width: '100%' }}
-						onChange={(event, value) => {
+						onDismiss={() => setPicker(undefined)}
+						onValueChange={(_, value) => {
 							if (Platform.OS !== 'ios') setPicker(undefined);
-							if (event.type === 'set' && value) setStart(value);
+							setStart(value);
 						}} />
 					{Platform.OS === 'ios' && <Action title="Done" subtle onPress={() => setPicker(undefined)} />}
 				</>}

@@ -1,13 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { View, Text, Pressable, ScrollView, TextInput, useColorScheme, StyleSheet } from 'react-native';
 import { Check, ChevronDown, X } from 'lucide-react-native';
-
-const tokens = {
-	light: { canvas: '#F6F7F9', surface: '#FFFFFF', text: '#101828', muted: '#475467', action: '#B83208',
-		label: '#FFFFFF', line: '#D7DDE5', error: '#AF2020' },
-	dark: { canvas: '#0B1017', surface: '#151D28', text: '#F5F7FA', muted: '#B7C3D4', action: '#FF885C',
-		label: '#101828', line: '#394455', error: '#FFA7A7' },
-};
+import { tokens } from './palette';
 
 export function usePalette() {
 	return tokens[useColorScheme() === 'dark' ? 'dark' : 'light'];
@@ -32,15 +26,20 @@ export function Action({ title, onPress, disabled, icon, subtle }: {
 	const c = usePalette();
 	return (
 		<Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled}
-			onPress={onPress} style={({ pressed }) => [ui.row, {
-				justifyContent: 'center', minHeight: 48, paddingHorizontal: 14, paddingVertical: 12,
-				borderRadius: 12, opacity: disabled ? 0.6 : pressed ? 0.78 : 1,
-				backgroundColor: subtle ? c.surface : c.action,
-			}]}>
-			{icon}
-			<Text style={[ui.body, { flexShrink: 1, fontWeight: '700', color: subtle ? c.action : c.label }]}>
-				{title}
-			</Text>
+			onPress={onPress}>
+			{({ pressed }) => (
+				<View style={[ui.row, {
+					justifyContent: 'center', minHeight: 48, paddingHorizontal: 14, paddingVertical: 12,
+					borderRadius: 12, borderWidth: disabled ? 2 : 0, borderColor: c.muted,
+					backgroundColor: disabled ? c.line : subtle ? (pressed ? c.line : c.surface) : pressed ? c.pressed : c.action,
+				}]}>
+					{icon}
+					<Text style={{ flexShrink: 1, fontSize: 17, fontWeight: '800', textAlign: 'center',
+						color: disabled ? c.text : subtle ? c.action : c.label }}>
+						{title}
+					</Text>
+				</View>
+			)}
 		</Pressable>
 	);
 }

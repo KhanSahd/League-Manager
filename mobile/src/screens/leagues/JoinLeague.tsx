@@ -1,85 +1,52 @@
-import { View } from 'react-native';
 import { useState } from 'react';
-import { useNavigation } from '@react-navigation/native';
-import { StackNavigationProp } from '@react-navigation/stack';
-import { theme } from '../../ui/theme';
-import { Text } from '../../ui/text';
-import { Input } from '../../ui/Input';
-import { Button } from '../../ui/Button';
-import { Card } from '../../ui/Card';
+import { Text, View } from 'react-native';
+import { Ticket } from 'lucide-react-native';
+import type { StackScreenProps } from '@react-navigation/stack';
+import type { LeaguesStackParamList } from '../../../types';
 import { redeemInvite } from '../../api/invites';
 import { fetchMyLeagues } from '../../redux/slices/leaguesSlice';
 import { useAppDispatch } from '../../redux/hooks';
-import { LeaguesStackParamList } from '../../../types';
+import { Action, ui } from '../../schedule/controls';
+import { LeagueForm, LeagueInput, useLeagueAction } from './LeagueForm';
 
-export default function JoinLeague() {
-	type navigationProp = StackNavigationProp<LeaguesStackParamList>;
-	const navigation = useNavigation<navigationProp>();
+export default function JoinLeague({ navigation }: StackScreenProps<LeaguesStackParamList, 'Join Leagues'>) {
 	const dispatch = useAppDispatch();
-
 	const [code, setCode] = useState('');
-	const [joining, setJoining] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const [joined, setJoined] = useState('');
+	const { run, busy, feedback, setError } = useLeagueAction();
 
-	async function submit() {
-		if (!code) return;
-		setJoining(true);
-		setError(null);
-		try {
-			await redeemInvite(code.trim());
-			await dispatch(fetchMyLeagues());
-			navigation.navigate('MyLeagues');
-		} catch (e: any) {
-			setError(e.message ?? 'Failed to join league');
-		} finally {
-			setJoining(false);
-		}
+	function submit() {
+		if (!joined && !code.trim()) return setError('Enter your invite code.');
+		return run('join', async () => {
+			if (!joined) {
+				const result = await redeemInvite(code.trim());
+				setJoined(result.leagueName);
+				setCode('');
+			}
+			const refreshed = await dispatch(fetchMyLeagues());
+			if (fetchMyLeagues.rejected.match(refreshed)) {
+				setError('Your membership is saved. Try refreshing your leagues.');
+				return;
+			}
+			if (navigation.isFocused()) navigation.popToTop();
+		});
 	}
 
 	return (
-		<View
-			style={{
-				flex: 1,
-				padding: theme.spacing.lg,
-				gap: theme.spacing.md,
-				backgroundColor: theme.colors.bg,
-			}}
-		>
-			<Card>
-				<Text
-					style={{
-						fontSize: theme.textSize.lg,
-						color: theme.colors.text,
-						fontWeight: '600',
-						marginBottom: theme.spacing.sm,
-					}}
-				>
-					Join a League
+		<LeagueForm title={joined ? 'League joined' : 'Join a league'} back={navigation.goBack} busy={busy}>
+			<View style={{ backgroundColor: '#151F2F', padding: 20, borderRadius: 18, gap: 12 }}>
+				<Ticket size={36} color="#FFAD85" />
+				<Text style={[ui.heading, { color: '#FFFFFF' }]}>{joined || 'Have an invite code?'}</Text>
+				<Text style={[ui.body, { color: '#E2E9F2', lineHeight: 23 }]}>
+					{joined ? 'You’re a member of this league.' : 'Enter the code your league organizer shared with you.'}
 				</Text>
-				<Text style={{ color: theme.colors.muted, marginBottom: theme.spacing.md }}>
-					Ask your league owner for an invite code and enter it below.
-				</Text>
-
-				{error && (
-					<Text style={{ color: theme.colors.error, marginBottom: theme.spacing.sm }}>
-						{error}
-					</Text>
-				)}
-
-				<Input
-					placeholder="Invite code"
-					value={code}
-					onChangeText={(text) => setCode(text.toUpperCase())}
-					autoCapitalize="characters"
-					autoCorrect={false}
-				/>
-
-				<View style={{ height: theme.spacing.md }} />
-
-				<Button onPress={submit} disabled={joining || !code}>
-					<Text>{joining ? 'Joining...' : 'Join League'}</Text>
-				</Button>
-			</Card>
-		</View>
+			</View>
+			{!joined && <LeagueInput label="Invite code" autoCapitalize="characters" value={code} editable={!busy}
+				placeholder="Enter code" onSubmitEditing={submit}
+				onChangeText={value => { setCode(value.toUpperCase()); setError(''); }} />}
+			{feedback}
+			<Action title={joined ? (busy ? 'Refreshing…' : 'Refresh leagues') : (busy ? 'Joining…' : 'Join league')}
+				onPress={submit} disabled={busy} />
+		</LeagueForm>
 	);
 }

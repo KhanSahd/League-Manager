@@ -2,17 +2,11 @@
 	"expo": {
 		"name": "League Manager",
 		"slug": "League-Manager",
-		"scheme": "leagueManager",
+		"scheme": "leaguemanager",
 		"version": "1.0.0",
 		"orientation": "portrait",
 		"icon": "./assets/icon.png",
 		"userInterfaceStyle": "automatic",
-		"newArchEnabled": true,
-		"splash": {
-			"image": "./assets/splash-icon.png",
-			"resizeMode": "contain",
-			"backgroundColor": "#ffffff"
-		},
 		"ios": {
 			"supportsTablet": true
 		},
@@ -20,8 +14,7 @@
 			"adaptiveIcon": {
 				"foregroundImage": "./assets/adaptive-icon.png",
 				"backgroundColor": "#ffffff"
-			},
-			"edgeToEdgeEnabled": true
+			}
 		},
 		"web": {
 			"favicon": "./assets/favicon.png",
@@ -31,9 +24,19 @@
 		"plugins": [
 			"expo-secure-store",
 			[
+				"expo-splash-screen",
+				{
+					"image": "./assets/splash-icon.png",
+					"resizeMode": "contain",
+					"backgroundColor": "#ffffff"
+				}
+			],
+			[
 				"expo-font",
 				{
-					"fonts": ["./assets/fonts/RobotoMono-VariableFont_wght.ttf"]
+					"fonts": [
+						"./assets/fonts/RobotoMono-VariableFont_wght.ttf"
+					]
 				}
 			],
 			[

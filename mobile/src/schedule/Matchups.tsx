@@ -15,7 +15,7 @@ export function Ball({ size, color }: { size: number; color: string }) {
 }
 
 // Stable placeholder marks until teams can supply their own branding.
-function Mark({ id, name }: { id: string; name: string }) {
+export function TeamMark({ id, name }: { id: string; name: string }) {
 	const colors = ['#2468B7', '#C3411D', '#137264', '#794BBC', '#AA365C'];
 	const index = Array.from(id).reduce((n, char) => n + char.charCodeAt(0), 0) % colors.length;
 	const initials = name.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join('').toUpperCase();
@@ -54,7 +54,7 @@ export function Matchup({ game, open }: { game: Game; open?: () => void }) {
 			<View style={{ gap: 12 }}>
 				{[game.homeTeamName, game.awayTeamName].map((name, index) => (
 					<View key={index} style={ui.row}>
-						<Mark name={name} id={index ? game.awayTeamId : game.homeTeamId} />
+						<TeamMark name={name} id={index ? game.awayTeamId : game.homeTeamId} />
 						<Text style={[ui.title, { color: 'white', flex: 1, fontSize: narrow ? 23 : 28 }]}>{name}</Text>
 					</View>
 				))}

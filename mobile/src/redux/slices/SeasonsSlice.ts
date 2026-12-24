@@ -29,7 +29,7 @@ export const createSeasonForLeague = createAsyncThunk<
 
 export const activateSeasonById = createAsyncThunk<
 	Season,
-	{ seasonId: string },
+	{ leagueId: string; seasonId: string },
 	{ state: RootState; rejectValue: string }
 >('seasons/activateSeasonById', async ({ seasonId }, thunkAPI) => {
 	try {
@@ -61,20 +61,31 @@ const seasonsSlice = createSlice({
 	},
 	extraReducers: (builder) => {
 		builder
-			.addCase(fetchSeasonsForLeague.pending, (state) => {
+			.addCase(fetchSeasonsForLeague.pending, (state, action) => {
+				if (state.leagueId !== action.meta.arg.leagueId) Object.assign(state, initialState);
+				state.leagueId = action.meta.arg.leagueId;
+				state.requestId = action.meta.requestId;
 				state.loading = true;
 				state.error = null;
 			})
 			.addCase(fetchSeasonsForLeague.fulfilled, (state, action) => {
+				if (state.requestId !== action.meta.requestId) return;
+				state.requestId = undefined;
 				state.loading = false;
 				state.seasons = action.payload;
 				updateActive(state);
 			})
 			.addCase(fetchSeasonsForLeague.rejected, (state, action) => {
+				if (state.requestId !== action.meta.requestId) return;
+				state.requestId = undefined;
 				state.loading = false;
-				state.error = action.error.message || 'Failed to fetch seasons';
+				state.seasons = null;
+				state.activeSeason = null;
+				state.error = 'Couldn’t load seasons. Please try again.';
 			})
 			.addCase(createSeasonForLeague.fulfilled, (state, action) => {
+				if (state.leagueId !== action.meta.arg.leagueId) return;
+				state.requestId = undefined;
 				state.loading = false;
 				if (state.seasons) {
 					if (action.payload.active) {
@@ -84,11 +95,9 @@ const seasonsSlice = createSlice({
 					updateActive(state);
 				}
 			})
-			.addCase(createSeasonForLeague.rejected, (state, action) => {
-				state.loading = false;
-				state.error = action.error.message || 'Failed to create season';
-			})
 			.addCase(activateSeasonById.fulfilled, (state, action) => {
+				if (state.leagueId !== action.meta.arg.leagueId) return;
+				state.requestId = undefined;
 				state.loading = false;
 				if (state.seasons) {
 					state.seasons = state.seasons.map((s) => ({
@@ -97,10 +106,6 @@ const seasonsSlice = createSlice({
 					}));
 					updateActive(state);
 				}
-			})
-			.addCase(activateSeasonById.rejected, (state, action) => {
-				state.loading = false;
-				state.error = action.error.message || 'Failed to activate season';
 			});
 	},
 });

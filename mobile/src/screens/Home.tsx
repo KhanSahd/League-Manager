@@ -1,3 +1,4 @@
+import { Brand } from '../ui/Brand';
 import { useEffect, useState } from 'react';
 import { Alert, Modal, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -35,15 +36,12 @@ export default function Home({ navigation, route }: Props) {
 	const [switching, setSwitching] = useState(false);
 	const userId = useAppSelector(s => s.auth.user?.id ?? '');
 	const { league, seasonId, ready } = useHomeScope(userId, leagues, route.params);
-	const manage = () => navigation.navigate('LeaguesScreen', { screen: 'MyLeagues', initial: false });
+	const manage = () => navigation.navigate('LeaguesScreen', { screen: 'MyLeagues' });
 	return (
 		<SafeAreaView style={{ flex: 1, backgroundColor: c.canvas }}>
 			<StatusBar style="auto" />
 			<View style={[ui.row, { paddingVertical: 4, paddingLeft: 18, paddingRight: 6, justifyContent: 'space-between' }]}>
-				<View style={[ui.row, { gap: 6 }]}>
-					<Ball size={26} color={c.action} />
-					<Text style={{ color: c.text, fontWeight: '900', fontStyle: 'italic', fontSize: 20, letterSpacing: -0.8 }}>LOCKTALK</Text>
-				</View>
+				<Brand />
 				<Pressable accessibilityRole="button" accessibilityLabel="Open menu" style={ui.icon} onPress={() => navigation.openDrawer()}>
 					<Menu color={c.text} />
 				</Pressable>
@@ -62,7 +60,7 @@ export default function Home({ navigation, route }: Props) {
 						<Text style={[ui.body, { color: c.muted }]}>Join a league to follow its schedule, or create a league to organize your own games.</Text>
 						<Action title="Join with code" onPress={() => navigation.navigate('LeaguesScreen', { screen: 'Join Leagues', initial: false })} />
 						<Action title="Create league" subtle onPress={() => navigation.navigate('LeaguesScreen', {
-							screen: 'MyLeagues', params: { create: true }, initial: false,
+							screen: 'LeagueEditor', initial: false,
 						})} />
 					</>}
 				</ScrollView>

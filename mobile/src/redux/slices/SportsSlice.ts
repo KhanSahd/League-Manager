@@ -1,5 +1,5 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import { Sport, SportsState } from 'types';
+import { Sport, SportsState } from '../../../types';
 import { getAllSports } from '../../api/sports';
 
 const initialState: SportsState = {

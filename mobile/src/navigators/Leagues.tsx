@@ -1,65 +1,24 @@
-import { Pressable } from 'react-native';
-import React from 'react';
-import JoinLeague from '@/screens/leagues/JoinLeague';
-import MyLeagues from '@/screens/leagues/Myleagues';
-import Teams from '@/screens/Teams';
-import Roster from '@/screens/Roster';
-import LeaguesScreen from '@/screens/leagues/LeaguesScreen';
 import { createStackNavigator } from '@react-navigation/stack';
-import { DrawerNavigationProp, DrawerToggleButton } from '@react-navigation/drawer';
-import { DrawerParamList, LeaguesStackParamList } from '../../types';
+import type { LeaguesStackParamList } from '../../types';
+import { usePalette } from '../schedule/controls';
+import MyLeagues from '../screens/leagues/Myleagues';
+import JoinLeague from '../screens/leagues/JoinLeague';
+import LeagueEditor from '../screens/leagues/LeagueEditor';
+import Teams from '../screens/Teams';
+import Roster from '../screens/Roster';
 
-const stack = createStackNavigator<LeaguesStackParamList>();
+const Stack = createStackNavigator<LeaguesStackParamList>();
 
-const Leagues = () => {
+export default function Leagues() {
+	const c = usePalette();
 	return (
-		<stack.Navigator screenOptions={{ headerShown: true }}>
-			<stack.Screen
-				name="Leagues"
-				component={LeaguesScreen}
-				options={({ navigation }) => ({
-					title: 'Leagues',
-					headerRight: () => (
-						<Pressable
-							onPress={() =>
-								navigation.getParent<DrawerNavigationProp<DrawerParamList>>()?.openDrawer()
-							}
-						>
-							<DrawerToggleButton />
-						</Pressable>
-					),
-				})}
-			/>
-			<stack.Screen
-				name="Join Leagues"
-				component={JoinLeague}
-				options={{
-					title: 'Join Leagues',
-				}}
-			/>
-			<stack.Screen
-				name="MyLeagues"
-				component={MyLeagues}
-				options={{
-					title: 'My Leagues',
-				}}
-			/>
-			<stack.Screen
-				name="Teams"
-				component={Teams}
-				options={{
-					title: 'Teams',
-				}}
-			/>
-			<stack.Screen
-				name="Roster"
-				component={Roster}
-				options={({ route }) => ({
-					title: route.params.teamName ?? 'Roster',
-				})}
-			/>
-		</stack.Navigator>
+		<Stack.Navigator screenOptions={{ headerStyle: { backgroundColor: c.canvas },
+			headerTintColor: c.text, cardStyle: { backgroundColor: c.canvas }, headerShadowVisible: false }}>
+			<Stack.Screen name="MyLeagues" component={MyLeagues} options={{ headerShown: false, title: 'Leagues' }} />
+			<Stack.Screen name="Join Leagues" component={JoinLeague} options={{ headerShown: false }} />
+			<Stack.Screen name="LeagueEditor" component={LeagueEditor} options={{ headerShown: false }} />
+			<Stack.Screen name="Teams" component={Teams} options={{ headerShown: false }} />
+			<Stack.Screen name="Roster" component={Roster} options={{ headerShown: false }} />
+		</Stack.Navigator>
 	);
-};
-
-export default Leagues;
+}

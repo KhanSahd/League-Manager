@@ -1,8 +1,28 @@
-# Mobile design system · scheduling
+# Mobile design system
+
+## Sprint 2A · account screens
+
+Home and the account screens use the same LockTalk wordmark in `mobile/src/ui/Brand.tsx`. Welcome uses an original court illustration with a shorter crop on compact screens. Sign in and Create account are the entry points.
+
+The shared layout in `mobile/src/screens/AuthScreens/AuthLayout.tsx` uses Home’s system colors, typography and action buttons. Forms scroll within safe areas, cap their width at 480 and keep labels visible above the inputs. Name fields stack for narrow layouts or larger text. Password fields have separate show and hide controls. Inline errors preserve entered values. The reset confirmation uses the same wording regardless of account existence and offers a return to sign-in.
+
+## Sprint 2A · menu and leagues
+
+The right-hand drawer uses the shared wordmark, highlights the current destination in navy and offers direct links to each league’s schedule. A scrollable account area displays initials, name, email and sign-out.
+
+Leagues opens directly to My leagues. Cards show league initials, sport and role with separate Schedule and Teams actions. Schedule opens Home for the chosen league. Teams retains season and roster access. Owners and admins can open settings for that league, edit its name and sport, share a member invite or start a separate deletion confirmation. Deletion requires typing DELETE. Join and Create use full-screen, keyboard-aware forms with inline feedback.
+
+## Sprint 2A · teams and rosters
+
+Teams and Roster reuse Home’s navy matchup panel, team initials, system colors and actions. Directories with more than six entries offer search. Roster search matches names, positions and numbers, including #24. A missing jersey uses player initials. Zero is a valid jersey number.
+
+Teams lists league-wide teams. Owners and admins can schedule, create or delete teams and manage seasons. Selecting an existing season requires an explicit activation action. Creating a season makes it active. This affects the entire league. Browsing a schedule on Home does not change the active season.
+
+Roster shows the active season. Owners, admins and the assigned team manager can add players and select them for removal. Review lists names before confirmation. Each successful removal clears only that selection, so a partial failure can be retried without repeating completed removals. A player’s league record survives roster removal. Team deletion is a separate action with an all-seasons warning.
 
 ## Implemented in Sprint 1
 
-Home, game details, selectors and Schedule game share the light and dark tokens, controls and typography in `mobile/src/schedule/controls.tsx`. Expo follows system appearance. Other screens still use the original mixed themes. Confirm contrast on these screens before rollout.
+Home, game details, selectors and Schedule game share the light and dark tokens, controls and typography in `mobile/src/schedule/controls.tsx` and `mobile/src/schedule/palette.ts`. Expo follows system appearance. Other screens still use the original mixed themes. Confirm contrast on these screens before rollout.
 
 - Home retains the drawer. The league name switches leagues. The calendar opens a read-only season selector. Teams opens management for that league. Only owners and admins see Schedule game.
 - The next league fixture uses a navy scoreboard, team initials and a low-contrast basketball motif. The initials and colors are generated placeholders until branding is available. The first team is home. The details view identifies both sides and shows device-local time alongside the venue time.
@@ -40,7 +60,8 @@ Keep the drawer during the first slice. Let Home open the selected league direct
 | Surface | #FFFFFF | #151D28 |
 | Text | #101828 | #F5F7FA |
 | Secondary text | #475467 | #B7C3D4 |
-| Action fill / label | #B83208 / #FFFFFF | #FF885C / #101828 |
+| Action fill / label | #982B06 / #FFFFFF | #FFAD85 / #090F18 |
+| Pressed action fill | #792205 | #FF996B |
 
 Use one semantic token source for NativeWind, navigation and custom components. Respect system theme. Reserve team hues for marks and narrow accents. Pair status color with text. Use system sans first, bold 32 for matchup, tabular 40 for scores, 20 headings, 16 body, 14 metadata. Support text scaling and long names. Use 4/8/12/16/24/32 spacing, 16 page insets, 12 radius, one icon family and 48-unit targets.
 

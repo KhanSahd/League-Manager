@@ -2,9 +2,13 @@
 
 ## Keep the current stack
 
-Expo 54, React Native 0.81 and React Navigation 7 serve mobile. Redux Toolkit slices call fetch wrappers and store domain data. SecureStore persists the JWT. NativeWind, custom components and React Native styles coexist. Spring Boot 3.3.4 on Java 17 uses Spring Security, JWT, controllers, services, JPA repositories, PostgreSQL and Flyway. Resend handles password email. GitHub Actions runs separate mobile and backend jobs.
+Expo SDK 58, React Native 0.88, React 19.3 and React Navigation 7 serve mobile. Redux Toolkit slices call fetch wrappers and store domain data. SecureStore persists the JWT. NativeWind, custom components and React Native styles coexist. Spring Boot 3.3.4 on Java 17 uses Spring Security, JWT, controllers, services, JPA repositories, PostgreSQL and Flyway. Resend handles password email. GitHub Actions runs separate mobile and backend jobs.
 
 This is sufficient for a first league. Keep one deployable backend and one transactional database. Add feature packages alongside league, season and team. Avoid separate services until load or delivery constraints are measured. The primary risks are inconsistent client/server contracts, implicit season context and incomplete operator workflows. See [audit](AUDIT.md).
+
+## Expo SDK 58
+
+The mobile package and CI use Node 22 (at least 22.13), TypeScript 6 and the SDK 58 native dependency set. The logo animation uses Reanimated directly with system reduced motion support. Splash assets use the expo-splash-screen config plugin. Use the lowercase leaguemanager scheme for native links. The schedule picker uses separate selection and dismissal callbacks. Rebuild custom native clients after changing SDK versions. See the [mobile setup](../README.md).
 
 ## Sprint 1 · implemented client and session contract
 

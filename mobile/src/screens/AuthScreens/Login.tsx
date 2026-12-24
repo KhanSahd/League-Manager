@@ -1,120 +1,29 @@
-import { useState } from 'react';
+import type { StackScreenProps } from '@react-navigation/stack';
+import type { AuthResponse, AuthStackParamList } from '../../../types';
 import { api } from '../../api/client';
-import { theme } from '../../ui/theme';
-import { Input } from '../../ui/Input';
-import { Button } from '../../ui/Button';
 import { completeLogin } from '../../redux/slices/AuthSlice';
-import { AuthResponse, AuthStackParamList } from '../../../types';
-import { useNavigation } from '@react-navigation/native';
 import { useAppDispatch } from '../../redux/hooks';
-import { StackNavigationProp } from '@react-navigation/stack';
-import { Card, CardContent, CardFooter, CardHeader } from '@/ui/Card';
-import { Label } from '@/ui/label';
-import { Text } from '@/ui/text';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Action } from '../../schedule/controls';
+import { AuthLayout, Input, Link, useAuthForm } from './AuthLayout';
+import { accountBody } from './fields';
 
-export default function Login() {
-	type navigationProp = StackNavigationProp<AuthStackParamList>;
-
-	const [email, setEmail] = useState('');
-	const [password, setPassword] = useState('');
-	const [error, setError] = useState<string | null>(null);
+export default function Login({ navigation }: StackScreenProps<AuthStackParamList, 'Login'>) {
 	const dispatch = useAppDispatch();
-	const navigation = useNavigation<navigationProp>();
-
-	const [submitting, setSubmitting] = useState(false);
-	async function submit() {
-		if (submitting) return;
-		setSubmitting(true);
-		setError(null);
-		try {
-			const res = await api<AuthResponse>('/auth/login', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ email, password }),
-			});
-
-			await dispatch(completeLogin(res.token));
-		} catch (e: any) {
-			setError(e.message);
-		} finally {
-			setSubmitting(false);
-		}
-	}
+	const { field, busy, submit, feedback } = useAuthForm({ email: '', password: '' }, async values => {
+		const { token } = await api<AuthResponse>('/auth/login', {
+			method: 'POST', body: JSON.stringify(accountBody(values)),
+		});
+		await dispatch(completeLogin(token));
+	});
 
 	return (
-		<LinearGradient
-			colors={['#000428', '#004e92']}
-			style={{
-				flex: 1,
-				paddingHorizontal: theme.spacing.lg,
-				paddingTop: theme.spacing.lg,
-				paddingBottom: theme.spacing.lg,
-				gap: theme.spacing.md,
-			}}
-		>
-			<Card>
-				<CardHeader>
-					{error ? (
-						<Text
-							style={{
-								fontSize: theme.textSize.xl,
-								color: theme.colors.error,
-							}}
-						>
-							{error}
-						</Text>
-					) : (
-						<Text className="text-2xl font-bold">Welcome back</Text>
-					)}
-				</CardHeader>
-
-				<CardContent className="gap-4">
-					<Label htmlFor="email" className="text-sm font-medium text-muted-foreground">
-						Email
-					</Label>
-					<Input
-						id="email"
-						placeholder="Email"
-						autoCapitalize="none"
-						value={email}
-						onChangeText={setEmail}
-					/>
-
-					<Label htmlFor="password" className="text-sm font-medium text-muted-foreground">
-						Password
-					</Label>
-					<Input
-						id="password"
-						placeholder="Password"
-						secureTextEntry
-						value={password}
-						onChangeText={setPassword}
-					/>
-				</CardContent>
-				<CardFooter className="flex-col justify-content gap-4 flex-wrap">
-					<Button disabled={submitting} onPress={submit} className="w-full">
-						<Text>Login</Text>
-					</Button>
-					<Button
-						disabled={submitting}
-						onPress={() => navigation.navigate('Register')}
-						variant={'secondary'}
-						className="w-full"
-					>
-						<Text>Don&apos;t have an account? Register</Text>
-					</Button>
-					<Button
-						disabled={submitting}
-						onPress={() => navigation.navigate('Forgot-Password')}
-						variant={'ghost'}
-						className="w-full"
-					>
-						<Text>Forgot password?</Text>
-					</Button>
-				</CardFooter>
-			</Card>
-			<Text className="text-center text-muted-foreground">Your League. Your Team. Your Chat</Text>
-		</LinearGradient>
+		<AuthLayout title="Welcome back" description="Sign in to see your league schedule." back={navigation.goBack} busy={busy}>
+			<Input {...field('email', 'username', 'password')} />
+			<Input {...field('password', 'current-password')} />
+			{feedback}
+			<Action title={busy ? 'Signing in…' : 'Sign in'} disabled={busy} onPress={submit} />
+			<Link title="Forgot password?" disabled={busy} onPress={() => navigation.navigate('Forgot-Password')} />
+			<Action title="Create account" subtle disabled={busy} onPress={() => navigation.replace('Register')} />
+		</AuthLayout>
 	);
 }

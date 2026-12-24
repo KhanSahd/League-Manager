@@ -3,7 +3,7 @@ import FontAwesome from '@expo/vector-icons/FontAwesome';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { Sport } from 'types';
+import { Sport } from '../../types';
 
 export default function SportIcon({ sport }: { sport: Sport }) {
 	switch (sport?.name?.toLowerCase()) {

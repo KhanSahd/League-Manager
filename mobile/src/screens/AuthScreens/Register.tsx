@@ -1,143 +1,38 @@
-import { View } from 'react-native';
-import React, { useState } from 'react';
+import { View, useWindowDimensions } from 'react-native';
+import type { StackScreenProps } from '@react-navigation/stack';
+import type { AuthResponse, AuthStackParamList } from '../../../types';
 import { api } from '../../api/client';
-import { theme } from '../../ui/theme';
-import { Input } from '../../ui/Input';
-import { Button } from '../../ui/Button';
-import { useNavigation } from '@react-navigation/native';
-import { StackNavigationProp } from '@react-navigation/stack';
-import { AuthResponse, AuthStackParamList } from '../../../types';
 import { completeLogin } from '../../redux/slices/AuthSlice';
 import { useAppDispatch } from '../../redux/hooks';
-import { Text } from '@/ui/text';
-import { Card, CardContent, CardFooter, CardHeader } from '@/ui/Card';
-import { Label } from '@/ui/label';
+import { Action } from '../../schedule/controls';
+import { AuthLayout, Input, Link, useAuthForm } from './AuthLayout';
+import { accountBody } from './fields';
 
-
-const Register = () => {
-	type navigationProp = StackNavigationProp<AuthStackParamList>;
-
-	const [firstName, setFirstName] = useState('');
-	const [lastName, setLastName] = useState('');
-	const [email, setEmail] = useState('');
-	const [password, setPassword] = useState('');
-	const [confirmedPassword, setConfirmedPassword] = useState('');
-	const [error, setError] = useState<string | null>(null);
-	const navigation = useNavigation<navigationProp>();
+export default function Register({ navigation }: StackScreenProps<AuthStackParamList, 'Register'>) {
 	const dispatch = useAppDispatch();
-
-	const [submitting, setSubmitting] = useState(false);
-	async function submit() {
-		if (submitting) return;
-		if (password !== confirmedPassword) return setError('Passwords do not match.');
-		setSubmitting(true);
-		setError(null);
-		try {
-			const res = await api<AuthResponse>('/auth/register', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ firstName, lastName, email, password }),
-			});
-			await dispatch(completeLogin(res.token));
-		} catch (e: any) {
-			setError(e.message);
-		} finally {
-			setSubmitting(false);
-		}
-	}
+	const { width, fontScale } = useWindowDimensions();
+	const compact = width / fontScale < 360;
+	const { field, busy, submit, feedback } = useAuthForm({
+		firstName: '', lastName: '', email: '', password: '', confirm: '',
+	}, async values => {
+		const { token } = await api<AuthResponse>('/auth/register', {
+			method: 'POST', body: JSON.stringify(accountBody(values)),
+		});
+		await dispatch(completeLogin(token));
+	});
 
 	return (
-		<View
-			style={{
-				flex: 1,
-				paddingHorizontal: theme.spacing.lg,
-				paddingBottom: theme.spacing.lg,
-				paddingTop: theme.spacing.lg,
-				gap: theme.spacing.md,
-			}}
-		>
-			<Card>
-				<CardHeader>
-					<Text className="text-2xl font-bold">{error ? error : 'Enter your details'}</Text>
-				</CardHeader>
-
-				{/* First and Last name row */}
-				<CardContent className="flex-row justify-center gap-5">
-					<View className="w-1/2">
-						<Label htmlFor="first-name" className="text-sm font-medium text-muted-foreground">
-							First Name
-						</Label>
-						<Input
-							id="first-name"
-							placeholder="First Name"
-							autoCapitalize="none"
-							value={firstName}
-							onChangeText={setFirstName}
-						/>
-					</View>
-					<View className="w-1/2">
-						<Label htmlFor="last-name" className="text-sm font-medium text-muted-foreground">
-							Last Name
-						</Label>
-						<Input
-							id="last-name"
-							placeholder="Last Name"
-							autoCapitalize="none"
-							value={lastName}
-							onChangeText={setLastName}
-						/>
-					</View>
-				</CardContent>
-				<CardContent className="flex-col gap-3 w-full p-3">
-					<Label htmlFor="email" className="text-sm font-medium text-muted-foreground">
-						Email
-					</Label>
-					<Input
-						id="email"
-						placeholder="Email"
-						autoCapitalize="none"
-						value={email}
-						onChangeText={setEmail}
-					/>
-
-					<Label htmlFor="password" className="text-sm font-medium text-muted-foreground">
-						Password
-					</Label>
-					<Input
-						id="password"
-						placeholder="Password"
-						secureTextEntry
-						value={password}
-						onChangeText={setPassword}
-					/>
-
-					<Label htmlFor="confirm-password" className="text-sm font-medium text-muted-foreground">
-						Confirm Password
-					</Label>
-					<Input
-						id="confirm-password"
-						placeholder="Confirm Password"
-						secureTextEntry
-						value={confirmedPassword}
-						onChangeText={setConfirmedPassword}
-					/>
-				</CardContent>
-				<CardFooter className="flex-col gap-3 w-full">
-					<Button disabled={submitting} onPress={submit} className="w-full">
-						<Text>Register</Text>
-					</Button>
-					<Button
-						disabled={submitting}
-						onPress={() => navigation.navigate('Login')}
-						variant="secondary"
-						className="w-full"
-					>
-						<Text>Already have an account? Login</Text>
-					</Button>
-				</CardFooter>
-			</Card>
-		</View>
+		<AuthLayout title="Create account" description="Join a league or start your own." back={navigation.goBack} busy={busy}>
+			<View style={{ flexDirection: compact ? 'column' : 'row', gap: 16 }}>
+				<View style={!compact && { flex: 1 }}><Input {...field('firstName', 'given-name', 'lastName')} /></View>
+				<View style={!compact && { flex: 1 }}><Input {...field('lastName', 'family-name', 'email')} /></View>
+			</View>
+			<Input {...field('email', 'email', 'password')} />
+			<Input {...field('password', 'new-password', 'confirm')} />
+			<Input {...field('confirm', 'new-password')} />
+			{feedback}
+			<Action title={busy ? 'Creating account…' : 'Create account'} disabled={busy} onPress={submit} />
+			<Link title="Already have an account? Sign in" disabled={busy} onPress={() => navigation.replace('Login')} />
+		</AuthLayout>
 	);
-};
-
-export default Register;
+}

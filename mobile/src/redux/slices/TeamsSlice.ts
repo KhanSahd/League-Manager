@@ -71,37 +71,41 @@ const teamsSlice = createSlice({
 	},
 	extraReducers: (builder) => {
 		builder
-			.addCase(fetchTeamsForLeague.pending, (state) => {
+			.addCase(fetchTeamsForLeague.pending, (state, action) => {
+				if (state.leagueId !== action.meta.arg.leagueId) Object.assign(state, initialState);
+				state.leagueId = action.meta.arg.leagueId;
+				state.requestId = action.meta.requestId;
 				state.loading = true;
 				state.error = null;
 			})
 			.addCase(fetchTeamsForLeague.fulfilled, (state, action) => {
+				if (state.requestId !== action.meta.requestId) return;
+				state.requestId = undefined;
 				state.loading = false;
 				state.teams = action.payload;
 			})
 			.addCase(fetchTeamsForLeague.rejected, (state, action) => {
+				if (state.requestId !== action.meta.requestId) return;
+				state.requestId = undefined;
 				state.loading = false;
-				state.error = action.error.message || 'Failed to fetch teams';
+				state.teams = null;
+				state.error = 'Couldn’t load teams. Please try again.';
 			})
 			.addCase(createTeamForLeague.fulfilled, (state, action) => {
+				if (state.leagueId !== action.meta.arg.leagueId) return;
+				state.requestId = undefined;
 				state.loading = false;
 				if (state.teams) {
 					state.teams.push(action.payload);
 				}
 			})
-			.addCase(createTeamForLeague.rejected, (state, action) => {
-				state.loading = false;
-				state.error = action.error.message || 'Failed to create team';
-			})
 			.addCase(removeTeamFromLeague.fulfilled, (state, action) => {
+				if (state.leagueId !== action.meta.arg.leagueId) return;
+				state.requestId = undefined;
 				state.loading = false;
 				if (state.teams) {
 					state.teams = state.teams.filter((t) => t.id !== action.meta.arg.teamId);
 				}
-			})
-			.addCase(removeTeamFromLeague.rejected, (state, action) => {
-				state.loading = false;
-				state.error = action.error.message || 'Failed to remove team';
 			});
 	},
 });

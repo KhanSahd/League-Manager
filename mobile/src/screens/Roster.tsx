@@ -1,247 +1,141 @@
-import { canManageRoster } from '../permissions';
-import { Alert, View, FlatList, TouchableOpacity } from 'react-native';
-import { useEffect, useState } from 'react';
-import { Button } from '../ui/Button';
-import { Input } from '../ui/Input';
-import { Card } from '../ui/Card';
-import { Text } from '../ui/text';
-import { theme } from '../ui/theme';
-import { EmptyState } from '../ui/EmptyState';
-import Entypo from '@expo/vector-icons/Entypo';
-import { confirm } from '../ui/Helper';
+import { useCallback, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import type { StackScreenProps } from '@react-navigation/stack';
+import { Check, UserPlus, Users } from 'lucide-react-native';
+import type { LeaguesStackParamList, Player } from '../../types';
 import { useAppDispatch, useAppSelector } from '../redux/hooks';
-import {
-	addPlayerToTeam,
-	fetchPlayersForTeam,
-	removePlayerFromTeam,
-} from '../redux/slices/PlayersSlice';
-import { RootState } from '../redux/store';
-import { LeaguesStackParamList } from '../../types';
-import { RouteProp, useRoute } from '@react-navigation/native';
+import { clearPlayers, fetchPlayersForTeam, removePlayerFromTeam } from '../redux/slices/PlayersSlice';
+import { fetchSeasonsForLeague } from '../redux/slices/SeasonsSlice';
+import { canManageRoster } from '../permissions';
+import { Action, ui, usePalette } from '../schedule/controls';
+import { TeamMark } from '../schedule/Matchups';
+import { useLeagueAction } from './leagues/LeagueForm';
+import { Banner, Directory, FormModal } from './teams/Directory';
+import AddPlayer from './teams/AddPlayer';
 
-export default function Roster() {
-	type routeProp = RouteProp<LeaguesStackParamList, 'Roster'>;
-	const route = useRoute<routeProp>();
-	const { leagueId, teamId } = route.params;
+type Props = StackScreenProps<LeaguesStackParamList, 'Roster'>;
 
+export default function Roster(props: Props) {
+	return <RosterList key={props.route.params.teamId} {...props} />;
+}
+
+function RosterList({ route, navigation }: Props) {
+	const { teamId, leagueId, teamName = 'Team' } = route.params;
 	const dispatch = useAppDispatch();
-	const players = useAppSelector((state: RootState) => state.players.players);
-	const loading = useAppSelector((state: RootState) => state.players.loading);
-	const league = useAppSelector(state => state.leagues.leagues?.find(item => item.id === leagueId));
-	const canEdit = canManageRoster(league, teamId);
-
-	const [firstName, setFirstName] = useState('');
-	const [lastName, setLastName] = useState('');
-	const [jerseyNumber, setJerseyNumber] = useState('');
-	const [position, setPosition] = useState('');
-	const [creating, setCreating] = useState(false);
-	const [inEditMode, setInEditMode] = useState(false);
-	const [selectedIds, setSelectedIds] = useState<string[]>([]);
-
-
-	async function submit() {
-		if (creating || !firstName || !lastName) return;
-		setCreating(true);
-		const result = await dispatch(
-			addPlayerToTeam({
-				teamId,
-				firstName,
-				lastName,
-				jerseyNumber: jerseyNumber ? Number(jerseyNumber) : undefined,
-				position: position || undefined,
-			})
-		);
-		setCreating(false);
-		if (addPlayerToTeam.rejected.match(result)) {
-			Alert.alert('Could not add player', result.payload);
-			return;
-		}
-		setFirstName('');
-		setLastName('');
-		setJerseyNumber('');
-		setPosition('');
-	}
-
-	function addToSelectedIds(playerId: string) {
-		setSelectedIds((ids) => [...ids, playerId]);
-	}
-
-	function removeFromSelectedIds(playerId: string) {
-		setSelectedIds((ids) => ids.filter((id) => id !== playerId));
-	}
-
-	useEffect(() => {
+	const c = usePalette();
+	const league = useAppSelector(s => s.leagues.leagues?.find(l => l.id === leagueId));
+	const roster = useAppSelector(s => s.players.teamId === teamId ? s.players : undefined);
+	const seasons = useAppSelector(s => s.seasons.leagueId === leagueId ? s.seasons : undefined);
+	const [mode, setMode] = useState<'add' | 'select' | 'review'>();
+	const [selected, setSelected] = useState<string[]>([]);
+	const { run, busy, feedback, setError } = useLeagueAction();
+	const refresh = useCallback(() => {
+		dispatch(fetchSeasonsForLeague({ leagueId }));
 		dispatch(fetchPlayersForTeam({ teamId }));
-	}, [dispatch, teamId]);
+	}, [dispatch, leagueId, teamId]);
+	useFocusEffect(useCallback(() => {
+		refresh();
+		return () => { dispatch(clearPlayers()); };
+	}, [dispatch, refresh]));
 
-	return (
-		<View
-			style={{
-				flex: 1,
-				paddingHorizontal: theme.spacing.lg,
-				paddingBottom: theme.spacing.lg,
-				paddingTop: theme.spacing.lg,
-				gap: theme.spacing.md,
-			}}
-		>
-			<View
-				style={{
-					flexDirection: 'row',
-					justifyContent: 'flex-end',
-					alignItems: 'center',
-				}}
-			>
-				{canEdit && (
-					<Entypo
-						name="edit"
-						size={24}
-						color={theme.colors.text}
-						onPress={() => setInEditMode(!inEditMode)}
-					/>
-				)}
-			</View>
+	const players = league && !seasons?.error ? roster?.players ?? null : null;
+	const loading = !!(roster?.loading || seasons?.loading);
+	const season = seasons?.activeSeason;
+	const edit = canManageRoster(league, teamId) && !!players && !!season;
+	const choosing = edit && (mode === 'select' || mode === 'review');
+	const removal = players?.filter(player => selected.includes(player.playerId)) ?? [];
+	const done = () => { setSelected([]); setMode(undefined); setError(''); };
 
-			{loading ? null : players?.length === 0 || !players ? (
-				<EmptyState message="No players on the roster for this season yet." />
-			) : (
-				<FlatList
-					data={players}
-					keyExtractor={(p) => p.playerId}
-					contentContainerStyle={{ gap: theme.spacing.sm }}
-					renderItem={({ item }) => (
-						<Card>
-							<View
-								style={{
-									flexDirection: 'row',
-									alignItems: 'center',
-									gap: theme.spacing.sm,
-								}}
-							>
-								{inEditMode && canEdit && (
-									<TouchableOpacity
-										style={{
-											borderRadius: 100,
-											backgroundColor: selectedIds.includes(item.playerId)
-												? theme.colors.primary
-												: 'transparent',
-											borderWidth: 1,
-											borderColor: theme.colors.border,
-											width: 22,
-											height: 22,
-										}}
-										onPress={() => {
-											if (selectedIds.includes(item.playerId)) {
-												removeFromSelectedIds(item.playerId);
-											} else {
-												addToSelectedIds(item.playerId);
-											}
-										}}
-									/>
-								)}
-								{item.jerseyNumber != null && (
-									<Text
-										style={{
-											fontSize: theme.textSize.md,
-											color: theme.colors.muted,
-											fontWeight: '600',
-											width: 32,
-										}}
-									>
-										#{item.jerseyNumber}
-									</Text>
-								)}
-								<Text
-									style={{
-										fontSize: theme.textSize.md,
-										color: theme.colors.text,
-										fontWeight: '500',
-										flex: 1,
-									}}
-								>
-									{item.firstName} {item.lastName}
-								</Text>
-								{item.position && (
-									<Text style={{ fontSize: theme.textSize.sm, color: theme.colors.muted }}>
-										{item.position}
-									</Text>
-								)}
-							</View>
-						</Card>
-					)}
-				/>
-			)}
+	function toggle(id: string) {
+		setSelected(ids => ids.includes(id) ? ids.filter(item => item !== id) : [...ids, id]);
+	}
 
-			{!canEdit || loading ? null : !inEditMode ? (
-				<Card>
-					<Text
-						style={{
-							fontSize: theme.textSize.md,
-							color: theme.colors.text,
-							fontWeight: '500',
-							marginBottom: theme.spacing.sm,
-						}}
-					>
-						Add Player
+	function remove() {
+		if (!edit || !removal.length) return;
+		return run('remove', async () => {
+			for (const player of removal) {
+				await dispatch(removePlayerFromTeam({ teamId, playerId: player.playerId })).unwrap();
+				setSelected(ids => ids.filter(id => id !== player.playerId));
+			}
+			done();
+		});
+	}
+
+	function row(player: Player) {
+		const name = player.firstName + ' ' + player.lastName;
+		const number = player.jerseyNumber;
+		const checked = selected.includes(player.playerId);
+		return (
+			<Pressable disabled={!choosing} accessibilityRole={choosing ? 'checkbox' : 'text'}
+				accessibilityState={choosing ? { checked } : undefined}
+				accessibilityLabel={[name, number != null ? 'Jersey ' + number : '', player.position].filter(Boolean).join(', ')}
+				onPress={() => toggle(player.playerId)}
+				style={[ui.row, { padding: 14, gap: 14, borderRadius: 16, borderWidth: 1,
+					borderColor: checked ? c.action : c.line, backgroundColor: c.surface }]}>
+				<View style={{ minWidth: 48, maxWidth: '38%', minHeight: 48, justifyContent: 'center', alignItems: 'center',
+					backgroundColor: '#151F2F', paddingHorizontal: 6, borderRadius: 12 }}>
+					<Text style={[ui.heading, { color: '#FFAD85', fontWeight: '900', fontStyle: 'italic' }]}>
+						{number != null ? number : (player.firstName[0] + player.lastName[0]).toUpperCase()}
 					</Text>
+				</View>
+				<View style={{ flex: 1, gap: 4 }}>
+					<Text style={[ui.body, { fontWeight: '700', fontSize: 18, color: c.text }]}>{name}</Text>
+					{!!player.position && <Text style={[ui.meta, { color: c.muted }]}>{player.position}</Text>}
+				</View>
+				{choosing && <View style={{ borderColor: checked ? c.action : c.muted, borderWidth: 2, borderRadius: 8,
+					width: 26, height: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: checked ? c.action : c.surface }}>
+					{checked && <Check color={c.label} size={17} />}
+				</View>}
+			</Pressable>
+		);
+	}
 
-					<View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-						<View style={{ flex: 1 }}>
-							<Input placeholder="First name" value={firstName} onChangeText={setFirstName} />
-						</View>
-						<View style={{ flex: 1 }}>
-							<Input placeholder="Last name" value={lastName} onChangeText={setLastName} />
+	return <>
+		<Directory<Player> title="Roster" back={choosing ? done : navigation.goBack} data={players} loading={loading}
+			refresh={refresh} locked={!!mode} error={!league ? 'League unavailable.' : roster?.error || seasons?.error}
+			search="Search roster" empty={edit ? 'Add the first player for this season.' : 'No players on this roster yet.'}
+			keyOf={p => p.playerId} textOf={p => [p.firstName, p.lastName, p.jerseyNumber != null ? '#' + p.jerseyNumber : '', p.position].join(' ')} row={row}
+			header={<>
+				<Banner label={league?.name.toUpperCase() ?? 'ROSTER'} title={teamName}>
+					<View style={[ui.row, { marginTop: 6 }]}>
+						<TeamMark id={teamId} name={teamName} />
+						<View style={{ flex: 1, gap: 4 }}>
+							<Text style={[ui.body, { color: '#FFFFFF' }]}>{season?.name ?? (seasons?.error ? 'Season unavailable' : 'Active season')}</Text>
+							{players && <Text style={[ui.meta, { color: '#E2E9F2' }]}>{players.length} {players.length === 1 ? 'player' : 'players'}</Text>}
 						</View>
 					</View>
-
-					<View style={{ height: theme.spacing.sm }} />
-
-					<View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-						<View style={{ width: 90 }}>
-							<Input
-								placeholder="#"
-								value={jerseyNumber}
-								onChangeText={setJerseyNumber}
-								keyboardType="number-pad"
-							/>
-						</View>
-						<View style={{ flex: 1 }}>
-							<Input placeholder="Position (optional)" value={position} onChangeText={setPosition} />
-						</View>
+				</Banner>
+				{edit && !choosing && <View style={ui.wrap}>
+					<View style={{ flexGrow: 1, flexBasis: 145 }}>
+						<Action title="Add player" icon={<UserPlus color={c.label} size={19} />} disabled={loading} onPress={() => setMode('add')} />
 					</View>
-
-					<View style={{ height: theme.spacing.md }} />
-
-					<Button onPress={submit} disabled={creating || !firstName || !lastName}>
-						<Text>{creating ? 'Adding...' : 'Add Player'}</Text>
-					</Button>
-				</Card>
-			) : (
-				canEdit && (
-					<Button
-						variant="destructive"
-						onPress={async () => {
-							const shouldDelete = await confirm(
-								`Are you sure you want to remove ${selectedIds.length} player(s)?`
-							);
-							if (!shouldDelete || !canEdit) return;
-
-							for (const playerId of selectedIds) {
-								const result = await dispatch(removePlayerFromTeam({ teamId, playerId }));
-								if (removePlayerFromTeam.rejected.match(result)) {
-									Alert.alert('Could not remove player', result.payload);
-									return;
-								}
-								removeFromSelectedIds(playerId);
-							}
-
-							setSelectedIds([]);
-							setInEditMode(false);
-						}}
-					>
-						<Text>Remove Selected Players ({selectedIds.length})</Text>
-					</Button>
-				)
-			)}
-		</View>
-	);
+					{!!players.length && <View style={{ flexGrow: 1, flexBasis: 135 }}>
+						<Action title="Select players" subtle disabled={loading} onPress={() => setMode('select')} />
+					</View>}
+				</View>}
+				{choosing && <Text style={[ui.body, { color: c.muted }]}>Select players to remove from this season’s roster.</Text>}
+			</>}
+			footer={choosing && <View style={[ui.wrap, { padding: 12, borderTopColor: c.line, borderTopWidth: 1 }]}>
+				<View style={{ flexGrow: 1 }}><Action title="Cancel" subtle onPress={done} /></View>
+				<View style={{ flexGrow: 2 }}><Action title={'Review (' + removal.length + ')'} disabled={!removal.length}
+					onPress={() => setMode('review')} /></View>
+			</View>} />
+		{edit && mode === 'add' && <AddPlayer teamId={teamId} teamName={teamName} season={season.name} players={players} close={done} />}
+		{edit && mode === 'review' && <FormModal title="Remove players" busy={busy} close={() => { setError(''); setMode('select'); }}>
+			<View style={ui.row}><Users color={c.action} /><Text style={[ui.heading, { color: c.text, flex: 1 }]}>{teamName} · {season.name}</Text></View>
+			<Text style={[ui.body, { color: c.text }]}>These players will leave this season’s roster. Their league records will be kept.</Text>
+			{removal.map(p => <Text key={p.playerId} style={[ui.body, { color: c.text }]}>
+				{p.jerseyNumber != null ? '#' + p.jerseyNumber + '  ' : ''}{p.firstName} {p.lastName}
+			</Text>)}
+			{feedback}
+			<Action title="Cancel" onPress={done} disabled={busy} />
+			<Pressable accessibilityRole="button" style={{ alignItems: 'center', justifyContent: 'center', minHeight: 48 }}
+				disabled={busy || !removal.length} onPress={remove}>
+				<Text style={[ui.body, { color: c.error, fontWeight: '700' }]}>
+					{busy ? 'Removing…' : 'Remove ' + removal.length + (removal.length === 1 ? ' player' : ' players')}
+				</Text>
+			</Pressable>
+		</FormModal>}
+	</>;
 }

@@ -33,9 +33,9 @@ league-manager/
 
 ### Mobile
 
-- Expo (Managed Workflow)
-- React Native
-- TypeScript
+- Expo SDK 58 (managed workflow)
+- React Native 0.88 and React 19.3
+- TypeScript 6
 - React-Navigation
 - SecureStore (token storage)
 
@@ -48,10 +48,10 @@ league-manager/
 Make sure you have the following installed:
 
 - **Java 17+**
-- **Node.js 18+**
+- **Node.js 22.13 or later in the 22.x series** (CI uses Node 22)
 - **PostgreSQL**
 - **Docker** (optional, for database)
-- **Expo Go** (on iOS / Android device)
+- **Expo Go** with SDK 58 support on iOS or Android
 
 ---
 
@@ -117,21 +117,30 @@ http://localhost:8080
 
 ```bash
 cd mobile
-npm ci --legacy-peer-deps #IMPORTANT. PREVENTS DEPENDENCY ISSUES
+npm ci --legacy-peer-deps
 ```
 
 ---
 
 ### 2️⃣ Run the App
 
+Set `EXPO_PUBLIC_API_URL` in `mobile/.env.local` to the API root including `/api`. For a phone on the same trusted Wi-Fi use the computer’s LAN address. Local HTTP is for fictional test accounts only. Release builds require HTTPS. Keep credentials out of public Expo variables.
+
 ```bash
-npx expo start
+npx expo start --go --lan --clear
 ```
 
-Then:
+Scan the QR code in Camera on iOS or Expo Go on Android. After an SDK change, rebuild any custom development client. The app URL scheme is `leaguemanager`.
 
-- Scan QR code with **Expo Go** (iOS / Android)
-- Or run in an emulator
+### Mobile checks
+
+```bash
+npx expo install --check
+npx expo-doctor
+npm run typecheck
+npm run lint
+npm test
+```
 
 ---
 

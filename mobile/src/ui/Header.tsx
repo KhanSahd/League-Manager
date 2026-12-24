@@ -2,7 +2,6 @@ import { View, Pressable } from 'react-native';
 import { theme } from './theme';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { THEME } from '@/lib/theme';
 import { Text } from './text';
 import { LinearGradient } from 'expo-linear-gradient';
 
@@ -17,9 +16,7 @@ export function Header({ title }: { title: string }) {
 			end={{ x: 1, y: 1 }}
 			style={{
 				paddingTop: insets.top,
-				// backgroundColor: THEME.light.background,
 				// borderBottomWidth: 1,
-				// borderBottomColor: THEME.light.border,
 			}}
 		>
 			<View

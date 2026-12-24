@@ -1,54 +1,39 @@
-import React, { useState } from 'react';
-import { Alert } from 'react-native';
+import { useState } from 'react';
+import { View } from 'react-native';
+import { MailCheck } from 'lucide-react-native';
+import type { StackScreenProps } from '@react-navigation/stack';
+import type { AuthStackParamList } from '../../../types';
 import { api } from '../../api/client';
-import { theme } from '../../ui/theme';
-import { Input } from '../../ui/Input';
-import { Button } from '../../ui/Button';
-import { StackActions, useNavigation } from '@react-navigation/native';
-import { Card } from '@/ui/Card';
-import { Text } from '@/ui/text';
+import { Action, usePalette } from '../../schedule/controls';
+import { AuthLayout, Input, Link, useAuthForm } from './AuthLayout';
 
-export default function ForgotPassword() {
-	const [email, setEmail] = useState('');
-	const [error, setError] = useState<string | null>(null);
+export default function ForgotPassword({ navigation }: StackScreenProps<AuthStackParamList, 'Forgot-Password'>) {
+	const c = usePalette();
+	const [sent, setSent] = useState(false);
+	const { field, busy, submit, feedback } = useAuthForm({ email: '' }, async ({ email }) => {
+		await api('/password-reset/forgot-password', {
+			method: 'POST', body: JSON.stringify({ email: email.trim() }),
+		});
+		setSent(true);
+	});
 
-	const navigation = useNavigation();
-
-	async function handleResetPassword() {
-		setError(null);
-		try {
-			const res = await api<{ message: string }>('/password-reset/forgot-password', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ email }),
-			});
-			Alert.alert(res.message);
-			navigation.dispatch(StackActions.replace('Login'));
-			return;
-		} catch (e: any) {
-			setError(e.message);
-		}
-	}
+	if (sent) return (
+		<AuthLayout title="Check your inbox" back={navigation.goBack} busy={false}
+			description="If that email is registered, you’ll receive a password reset link. Check your spam folder too.">
+			<View style={{ alignItems: 'center', padding: 24, backgroundColor: c.surface, borderRadius: 18 }}>
+				<MailCheck color={c.action} size={54} strokeWidth={1.6} />
+			</View>
+			<Action title="Back to sign in" onPress={navigation.goBack} />
+			<Link title="Use a different email" disabled={false} onPress={() => setSent(false)} />
+		</AuthLayout>
+	);
 
 	return (
-		<Card
-			style={{
-				flex: 1,
-				paddingHorizontal: theme.spacing.lg,
-				paddingBottom: theme.spacing.lg,
-				paddingTop: theme.spacing.lg,
-				gap: theme.spacing.md,
-			}}
-		>
-			{error && (
-				<Text style={{ color: theme.colors.error }}>{error}</Text>
-			)}
-
-			<Input placeholder="Email" autoCapitalize="none" value={email} onChangeText={setEmail} />
-
-			<Button onPress={handleResetPassword}>
-				<Text>Reset Password</Text>
-			</Button>
-		</Card>
+		<AuthLayout title="Forgot password?" description="Enter the email you use for LockTalk to request a reset link."
+			back={navigation.goBack} busy={busy}>
+			<Input {...field('email', 'email')} />
+			{feedback}
+			<Action title={busy ? 'Sending…' : 'Send reset link'} disabled={busy} onPress={submit} />
+		</AuthLayout>
 	);
 }
