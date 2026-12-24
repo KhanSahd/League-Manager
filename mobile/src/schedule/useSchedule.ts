@@ -3,7 +3,7 @@ import { useIsFocused } from '@react-navigation/native';
 import { AppState } from 'react-native';
 import type { Season } from '../../types';
 import { ApiError } from '../api/client';
-import { Game, upcomingGames } from '../api/games';
+import { Game, seasonGames } from '../api/games';
 import { getSeasons } from '../api/seasons';
 
 type Data = { seasons: Season[]; season?: Season; games: Game[]; updated: Date };
@@ -37,7 +37,7 @@ export function useSchedule(leagueId: string, seasonId?: string) {
 				const seasons = await getSeasons(leagueId);
 				if (!current) return;
 				const season = seasons.find(s => s.id === seasonId) ?? seasons.find(s => s.active) ?? seasons[0];
-				const games = season ? await upcomingGames(leagueId, season.id, new Date()) : [];
+				const games = season ? await seasonGames(leagueId, season.id) : [];
 				if (current) {
 					setData({ seasons, season, games, updated: new Date() });
 					setError('');
@@ -55,5 +55,15 @@ export function useSchedule(leagueId: string, seasonId?: string) {
 		return () => { current = false; };
 	}, [focused, leagueId, seasonId, attempt]);
 
-	return { data, error, loading, refresh, now };
+	function applyChange(changed: Game) {
+		setData(current => {
+			if (!current || current.season?.id !== changed.seasonId || leagueId !== changed.leagueId) return current;
+			const games = current.games.map(g => g.id === changed.id && g.revision <= changed.revision ? changed : g);
+			games.sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt) || a.id.localeCompare(b.id));
+			return { ...current, games };
+		});
+		refresh();
+	}
+
+	return { data, error, loading, refresh, now, applyChange };
 }

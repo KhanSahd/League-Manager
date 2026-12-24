@@ -20,3 +20,16 @@ for (const [theme, c] of Object.entries(tokens)) {
 		}
 	});
 }
+
+for (const [theme, c] of Object.entries(tokens)) {
+	test(theme + ' matchup names, venue, scores and secondary text remain readable over the ball', () => {
+		const overlay = c.surface.slice(1).match(/../g).map((hex,i) =>
+			Math.round(parseInt(hex,16)*0.91 + [151,187,238][i]*0.09));
+		for (const fill of [c.surface, '#' + overlay.map(n=>n.toString(16).padStart(2,'0')).join('')]) {
+			for (const ink of [c.text,c.action,c.muted]) {
+				const [low,high]=[ink,fill].map(luminance).sort((a,b)=>a-b);
+				assert.ok((high+0.05)/(low+0.05)>=4.5);
+			}
+		}
+	});
+}

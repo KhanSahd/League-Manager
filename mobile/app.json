@@ -1,20 +1,24 @@
 {
 	"expo": {
-		"name": "League Manager",
-		"slug": "League-Manager",
+		"name": "LockTalk",
+		"slug": "locktalk",
 		"scheme": "leaguemanager",
 		"version": "1.0.0",
 		"orientation": "portrait",
 		"icon": "./assets/icon.png",
 		"userInterfaceStyle": "automatic",
 		"ios": {
-			"supportsTablet": true
+			"supportsTablet": true,
+			"bundleIdentifier": "com.sahdkhan.locktalk"
 		},
 		"android": {
 			"adaptiveIcon": {
 				"foregroundImage": "./assets/adaptive-icon.png",
 				"backgroundColor": "#ffffff"
-			}
+			},
+			"permissions": [
+				"android.permission.RECORD_AUDIO"
+			]
 		},
 		"web": {
 			"favicon": "./assets/favicon.png",
@@ -23,6 +27,7 @@
 		},
 		"plugins": [
 			"expo-secure-store",
+			"expo-notifications",
 			[
 				"expo-splash-screen",
 				{
@@ -45,6 +50,12 @@
 					"photosPermission": "The app accesses your photos to let you share images."
 				}
 			]
-		]
+		],
+		"owner": "sahdkhan",
+		"extra": {
+			"eas": {
+				"projectId": "ff57f8fd-21cf-4766-976a-918261e4b558"
+			}
+		}
 	}
 }

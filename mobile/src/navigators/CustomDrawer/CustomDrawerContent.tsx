@@ -1,3 +1,4 @@
+import AppearancePicker from './AppearancePicker';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { DrawerContentComponentProps } from '@react-navigation/drawer';
@@ -55,6 +56,7 @@ export default function CustomDrawerContent({ state, navigation }: DrawerContent
 						</Pressable>
 					))}
 				</View>}
+				<AppearancePicker />
 				<View style={{ marginTop: 'auto', paddingTop: 18, borderTopWidth: 1, borderColor: c.line, gap: 8 }}>
 					<View style={[ui.row, { paddingHorizontal: 6 }]}>
 						<View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.action, alignItems: 'center', justifyContent: 'center' }}>

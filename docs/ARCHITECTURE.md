@@ -41,7 +41,7 @@ All fields are required. Generate one UUID per intended submission and retain it
 
 - Supply a start with an explicit offset or Z. This determines the instant. The IANA zone determines the venue date for inclusive season bounds and display. A UTC value is valid for any venue. The example returns `2028-01-03T00:30:00Z` and belongs to January 2 in Toronto. Undated seasons have no date restriction. Venue is a nonblank label of at most 255 characters.
 - A new write returns 201. Replaying the same league request ID and normalized values returns 200 with the same game. A changed payload, including a different season, returns 409. Normalize start to microseconds and strip surrounding venue whitespace. Distinct request IDs can create overlapping games. Court availability and team collision rules are future work.
-- A short pessimistic league lock serializes scheduling transactions within a league. The unique database constraint also prevents duplicate keys. Before shipping edits, retain the original submission for replay comparison separately from mutable game fields.
+- A short pessimistic league lock serializes scheduling transactions within a league. The unique database constraint also prevents duplicate keys. Creation retries compare against the original fixture and return the current game without reverting later changes.
 
 ### GET · any league member
 
@@ -51,15 +51,24 @@ GET items and POST responses contain id, leagueId, seasonId, homeTeamId, homeTea
 
 Invalid inputs return 400 with code, message, fieldErrors and requestId. A conflicting retry returns 409 with the reused ID. Existing security and lookup errors retain the shared API format. Missing authentication returns 401, insufficient privileges 403, and an unknown league or a season outside the specified league 404.
 
+### Sprint 2B · game management
+
+Append these paths to the games collection above. Owners and admins can modify fixtures. Members can read details and history.
+
+- PUT /{gameId} replaces homeTeamId, awayTeamId, venue, startsAt and timeZone with the same validation as creation. Send the current revision instead of requestId. The season and game ID are fixed.
+- POST /{gameId}/cancel takes revision and reason (1–255 characters). Cancellation is terminal. The schedule includes the game with status CANCELLED and cancellationReason. Scheduled games have no reason.
+- GET /{gameId}/history returns changedAt and previous (the prior public game snapshot), newest first. User IDs stay private.
+- A successful write returns the current game. Identical no-ops and exact retries of the immediately preceding change do not create another revision. Other stale changes and edits to cancelled games return 409 GAME_CHANGED. The client must refresh before applying new changes. Wrong league or season returns 404 after authorization.
+
 ### Mobile scheduling integration
 
 - `mobile/src/api/games.ts` uses the authenticated fetch client. The scheduling modal loads teams and seasons for its league directly to avoid reusing the latest Teams screen's Redux lists. It preselects the browsed season or active season. It never activates a season.
 - Native date and time controls supply an instant. The client sends UTC plus the venue zone and checks season limits in that zone. Devices without Intl.supportedValuesOf use a shorter zone list including the device zone and UTC.
 - The modal generates a UUID with expo-crypto on first valid submit. It blocks parallel submissions, preserves inputs on failure and reuses the key on unchanged retries in the same open form. Editing and submitting a different payload generates a new key. Closing the form or restarting drops the draft and key. After an uncertain submission check the schedule before starting another form.
 - Home stores only league and season preference IDs per account in SecureStore. It checks current membership before restoring the league. A keyed view keeps the fetched schedule in memory for one account, league and season. Requests from old scopes cannot update the current view. Home reloads on focus, foreground, pull-to-refresh and successful scheduling. Network errors label retained data with its refresh time. Access and missing-resource errors discard it.
-- The Teams entry returns to Home on success. Home selects the submitted league and season. Only future games appear. The entire upcoming result is fetched, with progressive display. Consider server pagination for large seasons.
+- The Teams entry returns to Home on success. Home selects the submitted league and season. Home fetches the selected season, promotes only future scheduled games and groups past and cancelled fixtures separately. Each list expands in batches of five. After a write the confirmed game is applied locally and the schedule is refreshed. Consider server pagination for large seasons.
 
-Native dependencies added are @react-native-community/datetimepicker, expo-crypto and expo-system-ui. Rebuild custom development clients after installation. Later add versioned reschedule, cancellation and finalization commands with actor and reason.
+Native dependencies added are @react-native-community/datetimepicker, expo-crypto and expo-system-ui. Rebuild custom development clients after installation. Game management requires the V6 backend. Update all clients before enabling cancellations in a shared environment because older clients may treat cancelled fixtures as scheduled. For results and standings, apply V7 and V8 and deploy the Sprint 2C client before publishing scores.
 
 ## Later clients
 
@@ -73,3 +82,59 @@ Start with HTTP writes and refetch for fixtures. For live play prefer acknowledg
 2. Authorize each command, deduplicate retries and append under a per-game sequence in one transaction. Reject stale conflicting commands for review. Publish only committed revisions. Reconnect from last sequence, fetch missing events or snapshot and replay unsent commands.
 3. Record corrections referencing original events. Rebuild score, box score, play-by-play, shot maps and runs deterministically. Persist period, clock baseline, running flag and server timestamp instead of writing each tick. Test replay, concurrent edits, interruption and clock drift.
 4. Draft picks require server time, turn checks and unique player selection per draft. Pause, resume and autopick are recorded decisions. Offline picks must be revalidated. Share transport and recovery logic while keeping draft rules separate.
+
+## Sprint 2C · results and standings
+
+The owner or an admin posts a final score with `PUT /api/leagues/{leagueId}/seasons/{seasonId}/games/{gameId}/result`. Send revision, homeScore and awayScore as integers. A correction uses the latest revision and adds a nonblank reason of up to 255 characters. League members can see this reason. Do not include private information. The initial submission omits reason. Scores must be nonnegative, distinct and within the PostgreSQL integer range. A game must have reached its scheduled start. The server returns the updated game. Retrying the same score and reason against the immediately preceding revision is safe. A stale, incompatible change or a cancelled game returns 409. Finals cannot be rescheduled or cancelled.
+
+Members read `GET /api/leagues/{leagueId}/seasons/{seasonId}/standings`. The response includes tiebreak and teams. Each row has rank, teamId, name, wins, losses, winPercentage (a fraction), pointsFor, pointsAgainst and differential. Owners and admins change the order with `PUT` on the same path plus `/rules`, sending expected and tiebreak. A competing rule change returns 409. The options are DIFFERENTIAL, POINTS_FOR and SHARED.
+
+## Sprint 2D · game updates
+
+Game responses include updatedAt, the server timestamp of the last change. Creation flushes before serialization. Existing history snapshots can omit this field. Replaying an unchanged request leaves the timestamp intact. No new database tables, permissions or delivery services are required.
+
+Home uses the authorized schedule already loaded for the active season. The feed shows the current state per game ordered by updatedAt. Prior changes remain in Game details. Opening a row does not acknowledge it. Mark all read saves the latest loaded update time in milliseconds in SecureStore per account, league and season. This device-local timestamp is a convenience, not a delivery receipt. Delayed commits with earlier timestamps and changes in the same millisecond may appear read. Other devices track their own status. Older servers without timestamps need an upgrade before the panel can list games.
+
+## Sprint 2E · push notifications
+
+Expo notifications use the games channel, a generic lock-screen message and an opaque delivery ID. The app resolves the ID with its current bearer before opening a game. No team names, scores, reasons or account identifiers travel in push content. Expo acceptance yields a ticket, not proof that a user saw a notification. See [push setup](PUSH.md).
+
+Under /api/push, authenticated GET and PUT on /devices/{device}/leagues/{league} read or set a preference. PUT takes token and optional teamId. DELETE removes that league preference. GET /devices/{device} checks registration, PATCH rotates a registered token and DELETE removes the signed-in user's device. GET /deliveries/{id} returns leagueId, seasonId and gameId only for the subscribing account with continuing membership. Device IDs are random per local account. Device routes never return provider tokens.
+
+Enqueue occurs after a successful flush in the same transaction as each game revision. No-op writes and replayed commands bypass it. The dispatcher sends after commit. Mobile resolves notification responses on startup and while running and reuses the scoped Home game detail view. Server delivery defaults off. See [configuration and device QA](PUSH.md).
+
+## Sprint 2F · sharing season snapshots
+
+Use existing authenticated league, season, game and standings reads. The owner/admin share action verifies the current role and exact season before composing text and again before opening the system sheet. A changed preview requires fresh review. Permission loss, missing season or a failed refresh prevents export. Sharing adds no public endpoint or permission. The action is a client convenience and does not restrict what members can copy from their own screens.
+
+Only league, season, team names, game times in venue time, cancellation status, optional scheduled venues, final scores and displayed standings fields are eligible. Internal identifiers, membership and roster data, change history and reasons are excluded. The rolling seven-day window includes the start and excludes the end. Sent text cannot be revoked or refreshed.
+
+## Sprint 3A · season registration
+
+Base path is `/api/leagues/{league}/seasons/{season}/teams/{team}`. Members read GET /roster for an explicit season. Owners, admins and the assigned manager can GET /candidates and POST /roster on an active team. DELETE /roster/{entryId} removes only that placement. Older routes remain available for existing clients.
+
+Supply a requestId, optional jerseyNumber and position, plus either firstName and lastName for a new person or playerId for reuse. An exact name match requires confirmNamesake to intentionally create another person. No name-based auto-linking. A transfer POST goes to the destination with playerId and fromEntryId and requires owner/admin access. Stale placement, inactive season, jersey collision or conflicting registration returns 409. Replaying the same request returns the same current placement, never resurrecting a removed entry. The server locks the season for writes, records the transfer and replaces the old placement in a single transaction.
+
+## Sprint 3B · registration checks
+
+Team checks use `/api/leagues/{league}/seasons/{season}/teams/{team}/checks`. GET returns the roster's current eligibility. PUT /rules changes season-wide requirements using an expected revision. POST /{entry} records a player event using a request UUID, expected event count and rule revision. Details are private. The client validates decimal inputs before sending integer cents. This feature records external activity only and never submits funds, card details or bank credentials to a provider.
+
+Eligibility is decided manually. Owners and admins alone can read private fields and edit eligibility, fees and waivers. Assigned managers get only their team's player names, roster entry IDs and manual statuses. Other members have no checks endpoint access. The existing public-facing shares and notifications omit these records. Historical seasons are read-only. A write checks the active season, locks the current placement and serializes with transfers. A matching retry returns the latest state. Stale versions or mismatched reuse of an event ID return 409.
+
+## Sprint 3C · season payment reconciliation
+
+Owners and admins can GET `/api/leagues/{league}/seasons/{season}/reconciliation` including past seasons. Read-only repeatable-read queries return one consistent snapshot with no-store caching. The report uses integer cents and the latest season fee and currency. It includes current placements and players with fee activity even when off roster. Each payment, refund, fee waiver and reinstatement appears once. Eligibility decisions, signatures, staff IDs and private reasons are excluded. References are included for payments and refunds only.
+
+The mobile report lives in component state. A comparison against an external total is temporary and never sent to the API. Export fetches an authorized snapshot again. If report contents changed, the user must review them before retrying. Failed verification clears the report. The app generates a UTF-8 CSV with a byte order mark, quotes text, normalizes line breaks and neutralizes formula-like prefixes. Expo FileSystem writes a randomly named cache file. Expo Sharing presents the system share sheet. Cleanup runs when sharing returns or throws. Copies saved outside the app remain under recipient control. The full season is loaded in memory, so profile larger leagues before scaling up.
+
+## Sprint 3D · season team entry
+
+Season responses include teamIds. The app sends startEmpty=true when creating a season. Omission preserves older clients’ all-team behavior. Creating a team enters it in the active season. PUT /api/leagues/{leagueId}/seasons/{seasonId}/teams accepts expectedTeamIds and teamIds and returns the updated season. Only owners and admins may replace the active list. A season lock serializes selection with registrations. Identical retries succeed. Stale selections, inactive seasons and withdrawal with games or roster placements return 409. Cross-league and duplicate selections are rejected as a unit. Standings and game creation and editing respect the selected season. The directory retains league teams for historical browsing.
+
+## Sprint 3E · spectator access
+
+Owners and admins GET or PUT /api/leagues/{league}/seasons/{season}/publication. A write includes expected revision and published boolean. Stale or repeated transitions return 409. Reload after a lost response. The authenticated setting contains the current key and revision. Every other league API retains its membership checks.
+
+Spectators POST a key to /api/watch. Unknown, malformed and revoked keys return the same unavailable response. One repeatable-read snapshot includes league and season names, team names, scheduled times, time zones, venues, statuses, scores and ranked team records. Standings reuse the authenticated ranking calculation. No internal IDs, notes, history, contacts, roster, waiver or payment records appear. A link covers the full season, including future changes and all venues. Revocation blocks subsequent reads. Previously viewed or copied information cannot be recalled.
+
+The mobile app builds /api/watch#KEY on the configured API host. Spring serves the anonymous HTML, CSS and JS from that host. The browser sends only the fragment key in the POST body without cookies. No third-party assets. Use HTTPS, disable body capture and analytics on these routes, and treat full shared URLs as sensitive. Responses request no storage, no indexing and no referrer. The page refreshes every minute while visible, on return and on demand. Loading a new key, losing access or failing a refresh clears the old data. Apply traffic limits at the deployment edge before external use. A development LAN URL works only where that server is reachable.

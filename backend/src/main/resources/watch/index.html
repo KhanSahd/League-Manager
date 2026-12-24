@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>LockTalk • League schedule</title>
+<link rel="stylesheet" href="watch.css">
+<script defer src="watch.js"></script>
+</head>
+<body>
+<main>
+<header><strong><svg aria-hidden="true" viewBox="0 0 40 40" width="29" height="29" fill="#ff8954" stroke="#151f2f" stroke-width="2"><circle cx="20" cy="20" r="19"/><path d="M1 20h38M20 1v38M7 6q14 14 0 28M33 6q-14 14 0 28"/></svg>LockTalk</strong><button id="refresh">Refresh</button></header>
+<p id="notice" role="status">Loading season…</p>
+<noscript>Enable JavaScript to view this season.</noscript>
+<section id="season" hidden>
+<div class="hero"><div id="label"></div><h1></h1><div id="summary"></div></div>
+<nav aria-label="Season views"><button aria-pressed="true">Schedule</button><button aria-pressed="false">Results</button><button aria-pressed="false">Standings</button></nav>
+<div id="content"></div>
+<footer>Times shown in each venue’s time zone.</footer>
+</section>
+</main>
+</body></html>

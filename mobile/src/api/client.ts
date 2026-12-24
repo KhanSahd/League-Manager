@@ -12,7 +12,7 @@ export class ApiError extends Error {
 	}
 }
 
-function apiRoot() {
+export function apiRoot() {
 	const host = process.env.EXPO_PUBLIC_IP_ADDY;
 	const configured = process.env.EXPO_PUBLIC_API_URL?.trim();
 	const base = configured || (__DEV__ && host ? 'http://' + host + ':8080/api' : '');

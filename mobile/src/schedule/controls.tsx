@@ -1,10 +1,17 @@
+import { useAppSelector } from '../redux/hooks';
 import { useState, type ReactNode } from 'react';
 import { View, Text, Pressable, ScrollView, TextInput, useColorScheme, StyleSheet } from 'react-native';
 import { Check, ChevronDown, X } from 'lucide-react-native';
 import { tokens } from './palette';
 
+export function useAppScheme() {
+	const preference = useAppSelector(s => s.darkMode.preference);
+	const system = useColorScheme();
+	return preference === 'system' ? (system === 'dark' ? 'dark' : 'light') : preference;
+}
+
 export function usePalette() {
-	return tokens[useColorScheme() === 'dark' ? 'dark' : 'light'];
+	return tokens[useAppScheme()];
 }
 
 export const ui = StyleSheet.create({

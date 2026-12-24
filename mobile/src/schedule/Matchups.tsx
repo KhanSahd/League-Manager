@@ -31,43 +31,53 @@ export function TeamMark({ id, name }: { id: string; name: string }) {
 
 export function summary(game: Game) {
 	const date = new Date(game.startsAt);
-	return game.homeTeamName + ' vs ' + game.awayTeamName + ', ' + formatDay(date, game.timeZone)
-		+ ' at ' + formatTime(date, game.timeZone) + ', ' + game.timeZone.replace(/_/g, ' ') + ', ' + game.venue;
+	const teams = game.status === 'FINAL'
+		? 'Final, ' + game.homeTeamName + ' ' + game.homeScore + ', ' + game.awayTeamName + ' ' + game.awayScore
+		: (game.status === 'CANCELLED' ? 'Cancelled, ' : '') + game.homeTeamName + ' vs ' + game.awayTeamName;
+	return teams + ', ' + formatDay(date, game.timeZone)
+		+ ' at ' + formatTime(date, game.timeZone) + ', ' + game.timeZone.replace(/_/g, ' ') + ', ' + game.venue + (game.cancellationReason ? ', ' + game.cancellationReason : '');
 }
 
 export function Matchup({ game, open }: { game: Game; open?: () => void }) {
+	const c = usePalette();
 	const start = new Date(game.startsAt);
 	const { width, fontScale } = useWindowDimensions();
 	const narrow = width / fontScale < 360;
+	const final = game.status === 'FINAL';
+	const scores = [game.homeScore, game.awayScore];
 	return (
 		<Pressable accessibilityRole={open ? 'button' : undefined} accessible accessibilityLabel={summary(game)}
 			disabled={!open} onPress={open}
 			style={({ pressed }) => ({ padding: 20, overflow: 'hidden', borderRadius: 18, gap: 20,
-				backgroundColor: '#151F2F', opacity: pressed ? 0.9 : 1 })}>
+				backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, opacity: pressed ? 0.9 : 1 })}>
 			<View pointerEvents="none" style={{ position: 'absolute', right: -76, top: -28, opacity: 0.09 }}>
 				<Ball size={266} color="#97BBEE" />
 			</View>
 			<View style={[ui.wrap, { justifyContent: 'space-between' }]}>
-				<Text style={[ui.kicker, { color: '#FF956E' }]}>{open ? 'NEXT GAME' : 'SCHEDULED'}</Text>
-				<Text style={[ui.meta, { color: '#E2E9F2' }]}>{formatDay(start, game.timeZone)}</Text>
+				<Text style={[ui.kicker, { color: c.action }]}>{final ? 'FINAL' : game.status === 'CANCELLED' ? 'CANCELLED' : open ? 'NEXT GAME' : 'SCHEDULED'}</Text>
+				<Text style={[ui.meta, { color: c.muted }]}>{formatDay(start, game.timeZone)}</Text>
 			</View>
 			<View style={{ gap: 12 }}>
 				{[game.homeTeamName, game.awayTeamName].map((name, index) => (
 					<View key={index} style={ui.row}>
 						<TeamMark name={name} id={index ? game.awayTeamId : game.homeTeamId} />
-						<Text style={[ui.title, { color: 'white', flex: 1, fontSize: narrow ? 23 : 28 }]}>{name}</Text>
+						<Text style={[ui.title, { color: c.text, flex: 1, fontSize: narrow ? 23 : 28 }]}>{name}</Text>
+						{final && <Text style={{ fontVariant: ['tabular-nums'], fontSize: narrow ? 28 : 36, fontWeight: '900',
+							maxWidth: '40%', color: Number(scores[index]) > Number(scores[1 - index]) ? c.action : c.text }}>
+							{scores[index]}
+						</Text>}
 					</View>
 				))}
 			</View>
-			<View style={[ui.wrap, { borderTopColor: '#FFFFFF36', borderTopWidth: 1, paddingTop: 16, justifyContent: 'space-between' }]}>
+			<View style={[ui.wrap, { borderTopColor: c.line, borderTopWidth: 1, paddingTop: 16, justifyContent: 'space-between' }]}>
 				<View style={{ gap: 3 }}>
-					<Text style={[ui.heading, { color: 'white', fontVariant: ['tabular-nums'] }]}>{formatTime(start, game.timeZone)}</Text>
-					<Text style={[ui.meta, { color: '#C0CCDC' }]}>{game.timeZone.replace(/_/g, ' ')}</Text>
+					<Text style={[ui.heading, { color: c.text, fontVariant: ['tabular-nums'] }]}>{formatTime(start, game.timeZone)}</Text>
+					<Text style={[ui.meta, { color: c.muted }]}>{game.timeZone.replace(/_/g, ' ')}</Text>
 				</View>
 				<View style={[ui.row, { flexGrow: 1, flexBasis: 108, gap: 5 }]}>
-					<MapPin size={16} color="#FF956E" />
-					<Text style={[ui.meta, { flex: 1, color: 'white' }]}>{game.venue}</Text>
-					{open && <ChevronRight color="#C0CCDC" size={18} />}
+					<MapPin size={16} color={c.action} />
+					<Text style={[ui.meta, { flex: 1, fontWeight: '700', color: c.text }]}>{game.venue}</Text>
+					{open && <ChevronRight color={c.muted} size={18} />}
 				</View>
 			</View>
 		</Pressable>
@@ -92,6 +102,7 @@ export function FixtureRow({ game, open }: { game: Game; open: () => void }) {
 						{game.homeTeamName} <Text style={{ color: c.muted, fontWeight: '400' }}>vs</Text> {game.awayTeamName}
 					</Text>
 					<Text style={[ui.meta, { color: c.muted }]}>{game.venue}</Text>
+					{game.status === 'CANCELLED' && <Text style={[ui.meta, { color: c.error }]}>Cancelled · {game.cancellationReason}</Text>}
 				</View>
 				<ChevronRight color={c.muted} size={18} />
 			</View>

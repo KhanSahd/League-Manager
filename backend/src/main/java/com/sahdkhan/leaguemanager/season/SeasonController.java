@@ -23,16 +23,16 @@ public class SeasonController {
             @NotBlank String name,
             LocalDate startsOn,
             LocalDate endsOn,
-            boolean activate
+            boolean activate, boolean startEmpty
     ) {}
 
     public record SeasonResponse(
-            UUID id, String name, LocalDate startsOn, LocalDate endsOn, boolean active
+            UUID id, String name, LocalDate startsOn, LocalDate endsOn, boolean active, List<UUID> teamIds
     ) {}
 
     private SeasonResponse toResponse(Season season) {
         return new SeasonResponse(
-                season.getId(), season.getName(), season.getStartsOn(), season.getEndsOn(), season.isActive()
+                season.getId(), season.getName(), season.getStartsOn(), season.getEndsOn(), season.isActive(), seasons.participants(season.getId())
         );
     }
 
@@ -62,9 +62,24 @@ public class SeasonController {
             @AuthenticationPrincipal AuthPrincipal principal
     ) {
         Season season = seasons.createSeason(
-                leagueId, req.name(), req.startsOn(), req.endsOn(), req.activate(), principal.userId()
+                leagueId, req.name(), req.startsOn(), req.endsOn(), req.activate(), req.startEmpty(), principal.userId()
         );
         return toResponse(season);
+    }
+
+    record Selection(@jakarta.validation.constraints.NotNull List<UUID> expectedTeamIds,
+                     @jakarta.validation.constraints.NotNull List<UUID> teamIds) {}
+
+    @PutMapping("/api/leagues/{leagueId}/seasons/{seasonId}/teams")
+    public SeasonResponse select(@PathVariable UUID leagueId, @PathVariable UUID seasonId,
+                                 @Valid @RequestBody Selection body, @AuthenticationPrincipal AuthPrincipal principal) {
+        return toResponse(seasons.replaceTeams(leagueId,seasonId,principal.userId(),body.expectedTeamIds(),body.teamIds()));
+    }
+
+    @ExceptionHandler(SeasonService.EntryConflict.class)
+    @ResponseStatus(org.springframework.http.HttpStatus.CONFLICT)
+    java.util.Map<String,String> conflict(SeasonService.EntryConflict e) {
+        return java.util.Map.of("message",e.getMessage());
     }
 
     @PutMapping("/api/seasons/{seasonId}/activate")

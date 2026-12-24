@@ -1,12 +1,13 @@
 import { ActivityIndicator, Text, View } from 'react-native';
-import { theme } from '../ui/theme';
+import { usePalette } from '../schedule/controls';
 
 export function LoadingScreen() {
+	const c = usePalette();
 	return (
 		<View
 			style={{
 				flex: 1,
-				backgroundColor: theme.colors.bg,
+				backgroundColor: c.canvas,
 				alignItems: 'center',
 				justifyContent: 'center',
 				padding: 24,
@@ -17,7 +18,7 @@ export function LoadingScreen() {
 					width: 88,
 					height: 88,
 					borderRadius: 24,
-					backgroundColor: theme.colors.card,
+					backgroundColor: c.surface,
 					alignItems: 'center',
 					justifyContent: 'center',
 					marginBottom: 24,
@@ -28,12 +29,12 @@ export function LoadingScreen() {
 					elevation: 4,
 				}}
 			>
-				<ActivityIndicator size="large" color={theme.colors.primary} />
+				<ActivityIndicator size="large" color={c.action} />
 			</View>
 
 			<Text
 				style={{
-					color: theme.colors.text,
+					color: c.text,
 					fontSize: 22,
 					fontWeight: '700',
 					marginBottom: 8,
@@ -44,7 +45,7 @@ export function LoadingScreen() {
 
 			<Text
 				style={{
-					color: theme.colors.muted,
+					color: c.muted,
 					fontSize: 15,
 					textAlign: 'center',
 				}}

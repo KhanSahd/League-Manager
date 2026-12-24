@@ -15,8 +15,13 @@ export type Game = Fixture & {
 	seasonId: string;
 	homeTeamName: string;
 	awayTeamName: string;
-	status: 'SCHEDULED';
+	status: 'SCHEDULED' | 'CANCELLED' | 'FINAL';
+	homeScore?: number | null;
+	awayScore?: number | null;
+	correctionReason?: string | null;
+	cancellationReason?: string | null;
 	revision: number;
+	updatedAt?: string;
 };
 
 function path(leagueId: string, seasonId: string) {
@@ -25,6 +30,48 @@ function path(leagueId: string, seasonId: string) {
 
 export function upcomingGames(leagueId: string, seasonId: string, now: Date) {
 	return api<Game[]>(path(leagueId, seasonId) + '?from=' + encodeURIComponent(now.toISOString()));
+}
+
+export function seasonGames(leagueId: string, seasonId: string) {
+	return api<Game[]>(path(leagueId, seasonId));
+}
+
+export function groupGames(games: Game[], now: number) {
+	const upcoming: Game[] = [];
+	const cancelled: Game[] = [];
+	const finals: Game[] = [];
+	const past: Game[] = [];
+	for (const game of games) {
+		if (game.status === 'FINAL') finals.push(game);
+		else if (game.status === 'CANCELLED') cancelled.push(game);
+		else if (Date.parse(game.startsAt) >= now) upcoming.push(game);
+		else past.push(game);
+	}
+	return { upcoming, cancelled, past: past.reverse(), finals: finals.reverse() };
+}
+
+function gamePath(game: Game) {
+	return path(game.leagueId, game.seasonId) + '/' + game.id;
+}
+
+export function editGame(game: Game, draft: Fixture) {
+	const { homeTeamId, awayTeamId, startsAt, timeZone, venue } = draft;
+	return api<Game>(gamePath(game), {
+		method: 'PUT',
+		body: JSON.stringify({ homeTeamId, awayTeamId, startsAt, timeZone, venue: venue.trim(), revision: game.revision }),
+	});
+}
+
+export function cancelGame(game: Game, reason: string) {
+	return api<Game>(gamePath(game) + '/cancel', {
+		method: 'POST', body: JSON.stringify({ revision: game.revision, reason: reason.trim() }),
+	});
+}
+
+export type GameChange = { changedAt: string; previous: Game };
+
+export function gameHistory(game: Game) {
+	return api<GameChange[]>(gamePath(game) + '/history');
 }
 
 export function scheduleGame(leagueId: string, seasonId: string, fixture: Fixture, requestId: string) {
@@ -66,4 +113,25 @@ export function submissionKey(newId: () => string) {
 		}
 		return id;
 	};
+}
+
+export function validateScore(game: Game, home: string, away: string, reason: string) {
+	if (![home, away].every(s => /^\d+$/.test(s.trim()) && Number(s) <= 2147483647)) {
+		return 'Enter a whole number for each team, including zero.';
+	}
+	if (Number(home) === Number(away)) return 'A final score needs a winner.';
+	if (game.status === 'FINAL') {
+		if (Number(home) === game.homeScore && Number(away) === game.awayScore) return 'Change the score to correct the result.';
+		if (!reason.trim()) return 'Explain the correction for league members.';
+	}
+}
+
+export function postResult(game: Game, home: string, away: string, reason: string) {
+	const problem = validateScore(game, home, away, reason);
+	if (problem) throw new Error(problem);
+	return api<Game>(gamePath(game) + '/result', {
+		method: 'PUT',
+		body: JSON.stringify({ revision: game.revision, homeScore: Number(home), awayScore: Number(away),
+			reason: game.status === 'FINAL' ? reason.trim() : undefined }),
+	});
 }

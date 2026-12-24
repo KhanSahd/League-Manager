@@ -26,7 +26,7 @@ export default function TeamActions({ action, league, seasons, close }: {
 		<FormModal title="Delete team" close={close} busy={busy}>
 			<TriangleAlert size={36} color={c.error} />
 			<Text style={[ui.heading, { color: c.text }]}>{action.remove.name}</Text>
-			<Text style={[ui.body, { color: c.text }]}>This removes the team and its rosters across all seasons of {league.name}. This cannot be undone.</Text>
+			<Text style={[ui.body, { color: c.text }]}>Only unused teams can be permanently deleted. To keep a team for later, change its entry under Season teams.</Text>
 			{feedback}
 			<Action title="Cancel" onPress={close} disabled={busy} />
 			<Pressable accessibilityRole="button" disabled={busy} style={{ alignItems: 'center', justifyContent: 'center', minHeight: 48 }}
@@ -41,7 +41,7 @@ export default function TeamActions({ action, league, seasons, close }: {
 
 	if (action === 'add') return (
 		<FormModal title="Add team" close={close} busy={busy}>
-			<Text style={[ui.body, { color: c.muted }]}>{league.name}</Text>
+			<Text style={[ui.body, { color: c.muted }]}>New teams join the active season. For a returning team, use Season teams.</Text>
 			<LeagueInput label="Team name" placeholder="Falcons" value={name} autoCapitalize="words" editable={!busy} onChangeText={change} />
 			{feedback}
 			<Action title={busy ? 'Creating…' : 'Create team'} disabled={busy} onPress={() => {
@@ -56,7 +56,7 @@ export default function TeamActions({ action, league, seasons, close }: {
 
 	return (
 		<FormModal title="Manage seasons" close={close} busy={busy}>
-			<Text style={[ui.body, { color: c.muted }]}>Changing the active season switches rosters for everyone in {league.name}. Previous rosters are saved.</Text>
+			<Text style={[ui.body, { color: c.muted }]}>Changing the active season switches rosters for everyone in {league.name}. Previous rosters are saved. New seasons start empty. Choose returning teams under Season teams.</Text>
 			<View style={{ gap: 8 }}>
 				{seasons.map(season => (
 					<Pressable key={season.id} accessibilityRole="button" disabled={season.active || busy}

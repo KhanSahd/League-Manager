@@ -10,7 +10,7 @@ import java.util.UUID;
 
 @Entity
 public class Game {
-    public enum Status { SCHEDULED }
+    public enum Status { SCHEDULED, CANCELLED, FINAL }
 
     @Id @GeneratedValue
     private UUID id;
@@ -25,6 +25,10 @@ public class Game {
     private String venue;
     @Enumerated(EnumType.STRING)
     private Status status = Status.SCHEDULED;
+    private String cancellationReason;
+    private Integer homeScore;
+    private Integer awayScore;
+    private String correctionReason;
     @Version
     private long revision;
     private UUID requestId;
@@ -40,15 +44,35 @@ public class Game {
          String timeZone, String venue, UUID requestId, UUID createdBy) {
         this.leagueId = leagueId;
         this.seasonId = seasonId;
+        update(homeTeam, awayTeam, startsAt, timeZone, venue);
+        this.requestId = requestId;
+        this.createdBy = createdBy;
+    }
+
+    void update(Team homeTeam, Team awayTeam, Instant startsAt, String timeZone, String venue) {
         this.homeTeam = homeTeam;
         this.awayTeam = awayTeam;
         this.startsAt = startsAt;
         this.timeZone = timeZone;
         this.venue = venue;
-        this.requestId = requestId;
-        this.createdBy = createdBy;
     }
 
+    void cancel(String reason) {
+        status = Status.CANCELLED;
+        cancellationReason = reason;
+    }
+
+    void finalizeScore(int homeScore, int awayScore, String reason) {
+        status = Status.FINAL;
+        this.homeScore = homeScore;
+        this.awayScore = awayScore;
+        this.correctionReason = reason;
+    }
+
+    public Integer getHomeScore() { return homeScore; }
+    public Integer getAwayScore() { return awayScore; }
+    public String getCorrectionReason() { return correctionReason; }
+    public String getCancellationReason() { return cancellationReason; }
     public UUID getId() { return id; }
     public UUID getLeagueId() { return leagueId; }
     public UUID getSeasonId() { return seasonId; }
@@ -58,5 +82,6 @@ public class Game {
     public String getTimeZone() { return timeZone; }
     public String getVenue() { return venue; }
     public Status getStatus() { return status; }
+    public Instant getUpdatedAt() { return updatedAt; }
     public long getRevision() { return revision; }
 }

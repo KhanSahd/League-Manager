@@ -1,3 +1,4 @@
+import { detachDevice } from "../../api/push";
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import * as SecureStore from 'expo-secure-store';
 import type { AuthState, User } from '../../../types';
@@ -30,6 +31,7 @@ export const { signedIn, signedOut, retryRequired } = authSlice.actions;
 export default authSlice.reducer;
 
 export const logout = () => async (dispatch: AppDispatch) => {
+	detachDevice();
 	setSession();
 	dispatch(signedOut('pending'));
 	try {

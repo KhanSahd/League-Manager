@@ -41,10 +41,31 @@ class GameMigrationTest extends AbstractIntegrationTest {
                     from team h, team v, season s, users u where h.name='a' and v.name='%s' and s.name='%s'
                     """;
             assertThat(sql.executeUpdate(insert.formatted("visitors", "a"))).isOne();
+            Flyway.configure().dataSource(db).schemas(schema).target("6").load().migrate();
+            assertThatThrownBy(() -> sql.executeUpdate("update game set status='CANCELLED'"))
+                    .hasMessageContaining("ck_game_status");
+            assertThat(sql.executeUpdate("update game set status='CANCELLED', cancellation_reason='Rain' where status='SCHEDULED' and revision=0")).isOne();
+            Flyway.configure().dataSource(db).schemas(schema).target("7").load().migrate();
+            assertThatThrownBy(() -> sql.executeUpdate("update game set home_score=1")).hasMessageContaining("ck_game_result");
+            assertThat(sql.executeUpdate(insert.formatted("visitors", "a"))).isOne();
+            assertThatThrownBy(() -> sql.executeUpdate("update game set status='FINAL', home_score=3, away_score=3 where status='SCHEDULED'"))
+                    .hasMessageContaining("ck_game_result");
+            assertThat(sql.executeUpdate("update game set status='FINAL', home_score=0, away_score=2 where status='SCHEDULED'")).isOne();
             assertThatThrownBy(() -> sql.executeUpdate(insert.formatted("a", "a"))).hasMessageContaining("ck_game_opponents");
             assertThatThrownBy(() -> sql.executeUpdate(insert.formatted("b", "a"))).hasMessageContaining("fk_game_away");
             assertThatThrownBy(() -> sql.executeUpdate(insert.formatted("visitors", "b"))).hasMessageContaining("fk_game_season");
             assertThatThrownBy(() -> sql.executeUpdate("delete from team where name='visitors'")).hasMessageContaining("fk_game_away");
+            Flyway.configure().dataSource(db).schemas(schema).target("12").load().migrate();
+            try (var rows=sql.executeQuery("select count(*) from season_team")) {
+                rows.next();
+                assertThat(rows.getInt(1)).isEqualTo(3);
+            }
+            assertThatThrownBy(() -> sql.executeUpdate("delete from season_team where team_id=(select id from team where name='visitors')"))
+                    .hasMessageContaining("fk_away_entry");
+            assertThatThrownBy(() -> sql.executeUpdate("""
+                    insert into season_team select s.league_id,s.id,t.id from season s cross join team t
+                    where s.name='a' and t.name='b'
+                    """)).isInstanceOf(SQLException.class);
         }
     }
 }

@@ -32,6 +32,37 @@ public class GameController {
         return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK).body(result.game());
     }
 
+    @PutMapping("/{gameId}")
+    public GameResponse edit(@PathVariable UUID leagueId, @PathVariable UUID seasonId, @PathVariable UUID gameId,
+            @AuthenticationPrincipal AuthPrincipal principal, @Valid @RequestBody EditGame request) {
+        return games.edit(leagueId, seasonId, gameId, principal.userId(), request);
+    }
+
+    @PostMapping("/{gameId}/cancel")
+    public GameResponse cancel(@PathVariable UUID leagueId, @PathVariable UUID seasonId, @PathVariable UUID gameId,
+            @AuthenticationPrincipal AuthPrincipal principal, @Valid @RequestBody CancelGame request) {
+        return games.cancel(leagueId, seasonId, gameId, principal.userId(), request);
+    }
+
+    @PutMapping("/{gameId}/result")
+    public GameResponse result(@PathVariable UUID leagueId, @PathVariable UUID seasonId, @PathVariable UUID gameId,
+            @AuthenticationPrincipal AuthPrincipal principal, @Valid @RequestBody GameResult request) {
+        return games.result(leagueId, seasonId, gameId, principal.userId(), request);
+    }
+
+    @GetMapping("/{gameId}/history")
+    public List<GameHistory.Change> history(@PathVariable UUID leagueId, @PathVariable UUID seasonId,
+            @PathVariable UUID gameId, @AuthenticationPrincipal AuthPrincipal principal) {
+        return games.history(leagueId, seasonId, gameId, principal.userId());
+    }
+
+    @ExceptionHandler(GameService.RevisionConflict.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    ScheduleError stale() {
+        return new ScheduleError("GAME_CHANGED", "This game has changed. Refresh and review the latest details.",
+                Map.of(), UUID.randomUUID());
+    }
+
     @GetMapping
     public List<GameResponse> list(@PathVariable UUID leagueId, @PathVariable UUID seasonId,
             @AuthenticationPrincipal AuthPrincipal principal,

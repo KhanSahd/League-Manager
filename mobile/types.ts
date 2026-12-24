@@ -18,7 +18,7 @@ export type LeaguesStackParamList = {
 };
 
 export type DrawerParamList = {
-	HomeScreen: { leagueId: string; seasonId?: string; gameId?: string } | undefined;
+	HomeScreen: { leagueId: string; seasonId?: string; gameId?: string; pushGameId?: string; pushDelivery?: string } | undefined;
 	LeaguesScreen: NavigatorScreenParams<LeaguesStackParamList> | undefined;
 };
 
@@ -120,6 +120,7 @@ export type Sport = {
 };
 
 export type Season = {
+	teamIds?: string[];
 	id: string;
 	name: string;
 	startsOn: string | null;

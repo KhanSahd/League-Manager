@@ -19,6 +19,7 @@ import java.util.UUID;
 @Service
 public class TeamService {
 
+    private final org.springframework.jdbc.core.JdbcTemplate db;
     private final TeamRepository teams;
     private final PlayerRepository players;
     private final RosterEntryRepository rosterEntries;
@@ -28,7 +29,7 @@ public class TeamService {
     private final LeagueAccessService access;
 
     public TeamService(
-            TeamRepository teams,
+            org.springframework.jdbc.core.JdbcTemplate db, TeamRepository teams,
             PlayerRepository players,
             RosterEntryRepository rosterEntries,
             LeagueRepository leagues,
@@ -36,6 +37,7 @@ public class TeamService {
             UserRepository users,
             LeagueAccessService access
     ) {
+        this.db = db;
         this.teams = teams;
         this.players = players;
         this.rosterEntries = rosterEntries;
@@ -56,10 +58,16 @@ public class TeamService {
     /**
      * Creates a new team within the specified league.
      */
+    @Transactional
     public Team createTeam( UUID leagueId, String name, UUID userId ) {
         League league = leagues.findById(leagueId).orElseThrow();
         access.requireAdmin( league, getUser( userId ) );
-        return teams.save(new Team(name, league));
+        var active = db.queryForObject("select id from season where league_id=? and is_active for update",
+                UUID.class, leagueId);
+        var team = teams.saveAndFlush(new Team(name, league));
+        db.update("insert into season_team(league_id,season_id,team_id) values (?,?,?)",
+                leagueId,active,team.getId());
+        return team;
     }
 
     /**
@@ -84,6 +92,12 @@ public class TeamService {
         access.requireTeamManageAccess( team.getLeague(), getUser( userId ), team );
         Player player = players.save( new Player( team.getLeague(), firstName, lastName ) );
         Season season = activeSeason( team.getLeague() );
+        if (!teams.entered(season.getId(), teamId)) throw new IllegalArgumentException("Team is outside this season");
+        try {
+            RosterCapacity.check(db,season.getId(),teamId);
+        } catch (RegistrationService.Conflict conflict) {
+            throw new org.springframework.dao.DataIntegrityViolationException("No roster spot");
+        }
         return rosterEntries.save( new RosterEntry( season, team, player, jerseyNumber, position ) );
     }
 
@@ -111,14 +125,23 @@ public class TeamService {
     }
 
     /**
-     * Deletes a team and every roster entry that places a player on it.
+     * Only unused teams without earlier season entries can be deleted.
      */
     @Transactional
     public void deleteTeam(UUID teamId, UUID userId)
     {
         Team team = teams.findById( teamId ).orElseThrow();
         access.requireAdmin( team.getLeague(), getUser(userId) );
-        rosterEntries.deleteAll( rosterEntries.findByTeam( team ) );
+        db.queryForObject("select id from team where id=? for update",UUID.class,teamId);
+        if (Boolean.TRUE.equals(db.queryForObject("""
+                select exists(select 1 from season_team st join season s on s.id=st.season_id
+                              where st.team_id=? and not s.is_active)
+                    or exists(select 1 from roster_registration where team_id=? or previous_team_id=?)
+                    or exists(select 1 from season_application where team_id=? and status='PENDING')
+                    or exists(select 1 from roster_entry where team_id=?)
+                """,Boolean.class,teamId,teamId,teamId,teamId,teamId))) {
+            throw new org.springframework.dao.DataIntegrityViolationException("Team has season history");
+        }
         teams.delete( team );
     }
 }
