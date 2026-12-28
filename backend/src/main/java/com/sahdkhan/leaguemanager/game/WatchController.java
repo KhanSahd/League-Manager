@@ -9,6 +9,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 class WatchController {
+    @GetMapping("/api/signup")
+    ResponseEntity<ClassPathResource> signup() { return asset("signup.html","text/html"); }
+
+    @GetMapping("/api/signup.js")
+    ResponseEntity<ClassPathResource> signupScript() { return asset("signup.js","text/javascript"); }
+
     @GetMapping("/api/watch")
     ResponseEntity<ClassPathResource> page() { return asset("index.html","text/html"); }
 

@@ -37,7 +37,7 @@ class IntakeService {
         boolean open() { return active && key!=null && (deadline==null || Instant.now().isBefore(deadline)); }
     }
     record Terms(int revision,int fee,String currency,String wording) {}
-    record Offer(String league,String season,Instant deadline,String name,Terms terms,List<Club> teams) {}
+    record Offer(String league,String season,String sport,Instant deadline,String name,Terms terms,List<Club> teams) {}
     record Apply(UUID key, UUID team, String position, Integer ruleRevision, Boolean accepted) {}
     record Mine(UUID id,String league,String season,String team,String status,int place,boolean active,
                 int revision,Terms updatedTerms) {}
@@ -113,7 +113,8 @@ class IntakeService {
 
     public Offer offer(UUID key,UUID actor) {
         var w=resolve(key);
-        return new Offer(w.leagueName(),w.seasonName(),w.deadline(),users.findById(actor).orElseThrow().getFullName(),
+        String sport=seasons.findById(w.season()).orElseThrow().getLeague().getSport().getName();
+        return new Offer(w.leagueName(),w.seasonName(),sport,w.deadline(),users.findById(actor).orElseThrow().getFullName(),
                 terms(w.season()),clubs(w.season()));
     }
 

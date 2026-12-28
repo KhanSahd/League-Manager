@@ -12,6 +12,7 @@ import { getTeams } from '../api/teams';
 import { Game, editGame, scheduleGame, submissionKey, validateFixture } from '../api/games';
 import { canManageLeague } from '../permissions';
 import { Action, Choices, Field, ui, useAppScheme, usePalette } from './controls';
+import { RoundRobinPreview } from './RoundRobinPreview';
 import { deviceZone, formatDay, formatTime, zoneOptions } from './time';
 
 type Props = {
@@ -52,6 +53,7 @@ export default function ScheduleGame({ league, seasonId, existing, backRef, relo
 	const [attempt, setAttempt] = useState(0);
 	const [error, setError] = useState('');
 	const [conflict, setConflict] = useState(false);
+	const [preview, setPreview] = useState(false);
 	const [posting, setPosting] = useState(false);
 	const busy = useRef(false);
 	const [keyFor] = useState(() => submissionKey(randomUUID));
@@ -84,6 +86,7 @@ export default function ScheduleGame({ league, seasonId, existing, backRef, relo
 	function back() {
 		if (busy.current) return;
 		if (choice) setChoice(undefined);
+		else if (preview) setPreview(false);
 		else close();
 	}
 
@@ -132,6 +135,8 @@ export default function ScheduleGame({ league, seasonId, existing, backRef, relo
 				<Text style={[ui.kicker, { color: c.action }]}>{league.name.toUpperCase()}</Text>
 				{existing ? <Text style={[ui.body, { color: c.muted }]}>{active?.name}</Text>
 					: <Field title="Season" value={active?.name || 'Select season'} onPress={() => setChoice('season')} />}
+				{!existing && active && <Action title="Preview round robin" subtle disabled={posting}
+					onPress={() => { setPicker(undefined); setPreview(true); }} />}
 				<View style={ui.row}>
 					<View style={{ gap: 12, flex: 1 }}>
 						<Field title="Home team" value={teams.find(t => t.id === home)?.name} onPress={() => setChoice('home')} />
@@ -197,9 +202,11 @@ export default function ScheduleGame({ league, seasonId, existing, backRef, relo
 						<Pressable style={ui.icon} accessibilityLabel="Back" accessibilityRole="button" disabled={posting} onPress={back}>
 							<ArrowLeft color={c.text} />
 						</Pressable>
-						<Text accessibilityRole="header" style={[ui.title, { color: c.text, flex: 1 }]}>{existing ? 'Edit game' : 'Schedule game'}</Text>
+						<Text accessibilityRole="header" style={[ui.title, { color: c.text, flex: 1 }]}>{preview ? 'Round robin' : existing ? 'Edit game' : 'Schedule game'}</Text>
 					</View>
-					<ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={ui.page}>{content()}</ScrollView>
+					{preview && allowed && active && !existing && !loading && !failed
+						? <RoundRobinPreview key={active.id} league={league.name} season={active} teams={teams} />
+						: <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={ui.page}>{content()}</ScrollView>}
 				</KeyboardAvoidingView>
 			)}
 		</SafeAreaView>

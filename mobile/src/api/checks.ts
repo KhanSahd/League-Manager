@@ -24,8 +24,15 @@ function path(s: Scope) {
 export function getChecks(scope: Scope) {
 	return api<Board>(path(scope));
 }
-export function saveRules(scope: Scope, current: Rule, fee: number, currency: string, wording: string) {
-	return api<Board>(path(scope) + '/rules', {
+type RulesScope = Omit<Scope,'teamId'>;
+function seasonPath(scope: RulesScope) {
+	return '/leagues/'+scope.leagueId+'/seasons/'+scope.seasonId+'/registration-rules';
+}
+export function seasonRules(leagueId:string,seasonId:string) {
+	return api<Board>(seasonPath({leagueId,seasonId}));
+}
+export function saveRules(scope: Scope | RulesScope, current: Rule, fee: number, currency: string, wording: string) {
+	return api<Board>('teamId' in scope ? path(scope) + '/rules' : seasonPath(scope), {
 		method: 'PUT', body: JSON.stringify({expected: current.revision, fee, currency, wording: wording.trim()}),
 	});
 }

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import type { StackScreenProps } from '@react-navigation/stack';
-import { ArrowRightLeft, ChevronDown, Check, UserPlus, Users } from 'lucide-react-native';
+import { Pencil, ChevronDown, Check, UserPlus, Users } from 'lucide-react-native';
 import type { LeaguesStackParamList, Season } from '../../types';
 import { useAppSelector } from '../redux/hooks';
 import { roster, removeEntry, type Entry } from '../api/registration';
@@ -14,6 +14,7 @@ import { Action, Choices, ui, usePalette } from '../schedule/controls';
 import { TeamMark } from '../schedule/Matchups';
 import { useLeagueAction } from './leagues/LeagueForm';
 import { Banner, Directory, FormModal } from './teams/Directory';
+import EditPlayer from './teams/EditPlayer';
 import AddPlayer from './teams/AddPlayer';
 
 type Props = StackScreenProps<LeaguesStackParamList, 'Roster'>;
@@ -34,6 +35,7 @@ function RosterList({ route, navigation }: Props) {
 	const [error, setLoadError] = useState('');
 	const [loading, setLoading] = useState(true);
 	const [attempt, retry] = useState(0);
+	const [editing,setEditing]=useState<Entry>();
 	const [transfer, setTransfer] = useState<Entry>();
 	const [mode, setMode] = useState<'add' | 'select' | 'review'>();
 	const [selected, setSelected] = useState<string[]>([]);
@@ -70,7 +72,7 @@ function RosterList({ route, navigation }: Props) {
 	const season = data?.season;
 	const outside = season?.teamIds && !season.teamIds.includes(teamId);
 	const edit = !outside && canManageRoster(league, teamId) && !!players && !!season?.active;
-	const canTransfer = edit && canManageLeague(league) && !mode && !loading;
+	const canEdit = edit && !mode && !loading;
 	const choosing = edit && (mode === 'select' || mode === 'review');
 	const removal = players?.filter(player => selected.includes(player.playerId)) ?? [];
 	const done = () => { setSelected([]); setMode(undefined); setTransfer(undefined); setError(''); };
@@ -96,10 +98,10 @@ function RosterList({ route, navigation }: Props) {
 		const number = player.jerseyNumber;
 		const checked = selected.includes(player.playerId);
 		return (
-			<Pressable disabled={!choosing && !canTransfer} accessibilityRole={choosing ? 'checkbox' : canTransfer ? 'button' : 'text'}
+			<Pressable disabled={!choosing && !canEdit} accessibilityRole={choosing ? 'checkbox' : canEdit ? 'button' : 'text'}
 				accessibilityState={choosing ? { checked } : undefined}
-				accessibilityLabel={[canTransfer ? 'Transfer player' : '', name, number != null ? 'Jersey ' + number : '', player.position].filter(Boolean).join(', ')}
-				onPress={() => choosing ? toggle(player.playerId) : setTransfer(player)}
+				accessibilityLabel={[canEdit ? 'Edit player' : '', name, number != null ? 'Jersey ' + number : '', player.position].filter(Boolean).join(', ')}
+				onPress={() => choosing ? toggle(player.playerId) : setEditing(player)}
 				style={[ui.row, { padding: 14, gap: 14, borderRadius: 16, borderWidth: 1,
 					borderColor: checked ? c.action : c.line, backgroundColor: c.surface }]}>
 				<View style={{ minWidth: 48, maxWidth: '38%', minHeight: 48, justifyContent: 'center', alignItems: 'center',
@@ -112,7 +114,7 @@ function RosterList({ route, navigation }: Props) {
 					<Text style={[ui.body, { fontWeight: '700', fontSize: 18, color: c.text }]}>{name}</Text>
 					{!!player.position && <Text style={[ui.meta, { color: c.muted }]}>{player.position}</Text>}
 				</View>
-				{canTransfer && <ArrowRightLeft size={20} color={c.action} />}
+				{canEdit && <Pencil size={20} color={c.action} />}
 				{choosing && <View style={{ borderColor: checked ? c.action : c.muted, borderWidth: 2, borderRadius: 8,
 					width: 26, height: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: checked ? c.action : c.surface }}>
 					{checked && <Check color={c.label} size={17} />}
@@ -123,7 +125,7 @@ function RosterList({ route, navigation }: Props) {
 
 	return <>
 		<Directory<Entry> title="Roster" back={choosing ? done : navigation.goBack} data={players} loading={loading}
-			refresh={refresh} locked={!!mode || !!transfer} error={!league ? 'League unavailable.' : error}
+			refresh={refresh} locked={!!mode || !!transfer || !!editing} error={!league ? 'League unavailable.' : error}
 			search="Search roster" empty={outside ? 'This team did not enter the selected season. Choose another season to view past rosters.' : edit ? 'Register the first player for this season.' : 'No players on this roster yet.'}
 			keyOf={p => p.playerId} textOf={p => [p.firstName, p.lastName, p.jerseyNumber != null ? '#' + p.jerseyNumber : '', p.position].join(' ')} row={row}
 			header={<>
@@ -140,7 +142,7 @@ function RosterList({ route, navigation }: Props) {
 				</Banner>
 				{season && !outside && canManageRoster(league,teamId) && !choosing &&
 					<Action title="Eligibility" subtle disabled={loading} onPress={()=>setChecks(true)} />}
-				{canTransfer && !!players?.length && <Text style={[ui.meta, {color:c.muted}]}>Tap a player to transfer them to another team.</Text>}
+				{canEdit && !!players?.length && <Text style={[ui.meta, {color:c.muted}]}>Tap a player to edit their details.</Text>}
 				{edit && !choosing && <View style={ui.wrap}>
 					<View style={{ flexGrow: 1, flexBasis: 145 }}>
 						<Action title="Register player" icon={<UserPlus color={c.label} size={19} />} disabled={loading} onPress={() => setMode('add')} />
@@ -168,6 +170,9 @@ function RosterList({ route, navigation }: Props) {
 					}} />
 			</SafeAreaView>
 		</Modal>}
+		{edit && editing && <EditPlayer scope={{leagueId,seasonId:season.id,teamId}} player={editing} players={players}
+			sport={league?.sport?.name} admin={canManageLeague(league)} close={()=>setEditing(undefined)}
+			saved={()=>{setEditing(undefined);setData(undefined);refresh();}} transfer={()=>{setTransfer(editing);setEditing(undefined);}}/>}
 		{edit && (mode === 'add' || (transfer && canManageLeague(league))) &&
 			<AddPlayer scope={{leagueId,teamId,seasonId:season.id}} teamName={teamName} season={season.name}
 				players={players} transfer={transfer} close={done} saved={() => { done(); setData(undefined); refresh(); }} />}

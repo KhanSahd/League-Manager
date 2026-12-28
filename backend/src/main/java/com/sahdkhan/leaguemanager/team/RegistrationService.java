@@ -86,6 +86,36 @@ class RegistrationService {
             throw new Conflict("This roster changed. Refresh before removing players.");
     }
 
+    record Edit(Entry expected, String firstName, String lastName,
+                @com.fasterxml.jackson.databind.annotation.JsonDeserialize(using=WholeNumber.class) Integer jerseyNumber,
+                String position) {}
+
+    @Transactional
+    public Entry edit(UUID league, UUID season, UUID team, UUID actor, UUID id, Edit edit) {
+        var target=scope(league,season,team,actor,true,true);
+        var current=entries(league,season,team).stream().filter(e->id.equals(e.entryId())).findFirst().orElseThrow();
+        boolean rename=edit.firstName()!=null || edit.lastName()!=null;
+        if (rename) access.requireAdmin(target.getLeague(),users.findById(actor).orElseThrow());
+        String first=rename?clean(edit.firstName(),255):current.firstName();
+        String last=rename?clean(edit.lastName(),255):current.lastName();
+        Integer jersey=edit.jerseyNumber();
+        if (first==null || last==null || jersey!=null && jersey<0)
+            throw new IllegalArgumentException("Check both names and the jersey number.");
+        var next=new Entry(id,current.playerId(),first,last,jersey,clean(edit.position(),50));
+        if (current.equals(next)) return current;
+        if (!current.equals(edit.expected())) throw new Conflict("Player changed. Refresh the roster before editing.");
+        if (jersey!=null && db.queryForObject("""
+                select exists(select 1 from roster_entry where season_id=? and team_id=? and jersey_number=? and id<>?)
+                """,Boolean.class,season,team,jersey,id)) throw new Conflict("Jersey number already taken.");
+        if (rename) db.update("update player set first_name=?, last_name=?, updated_at=now() where id=? and league_id=?",
+                first,last,current.playerId(),league);
+        int changed=db.update("""
+                update roster_entry set jersey_number=?,position=? where id=? and season_id=? and team_id=?
+                """,jersey,next.position(),id,season,team);
+        if (changed!=1) throw new Conflict("Roster changed. Refresh before editing.");
+        return next;
+    }
+
     private String clean(String text, int limit) {
         if (text == null || text.isBlank()) return null;
         if (text.strip().length()>limit) throw new IllegalArgumentException("Field is too long");

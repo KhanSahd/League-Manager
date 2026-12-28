@@ -35,6 +35,13 @@ class RegistrationController {
         return service.register(league, season, team, actor.userId(), request);
     }
 
+    @PutMapping("/roster/{entry}")
+    RegistrationService.Entry edit(@PathVariable UUID league, @PathVariable UUID season, @PathVariable UUID team,
+            @PathVariable UUID entry, @AuthenticationPrincipal AuthPrincipal actor,
+            @RequestBody RegistrationService.Edit edit) {
+        return service.edit(league,season,team,actor.userId(),entry,edit);
+    }
+
     @DeleteMapping("/roster/{entry}")
     void remove(@PathVariable UUID league, @PathVariable UUID season, @PathVariable UUID team,
                 @PathVariable UUID entry, @AuthenticationPrincipal AuthPrincipal actor) {

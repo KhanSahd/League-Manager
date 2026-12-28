@@ -120,6 +120,7 @@ export type Sport = {
 };
 
 export type Season = {
+	groups?:import('./src/api/groups').Assignment[];
 	teamIds?: string[];
 	id: string;
 	name: string;

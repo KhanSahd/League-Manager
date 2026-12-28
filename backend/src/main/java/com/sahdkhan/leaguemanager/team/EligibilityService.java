@@ -19,9 +19,11 @@ class EligibilityService {
     private final JdbcTemplate db;
     private final LeagueAccessService access;
     private final TeamRepository teams;
+    private final IntakeService intake;
     private final UserRepository users;
 
-    EligibilityService(JdbcTemplate db, LeagueAccessService access, TeamRepository teams, UserRepository users) {
+    EligibilityService(JdbcTemplate db, LeagueAccessService access, TeamRepository teams, UserRepository users, IntakeService intake) {
+        this.intake=intake;
         this.db = db;
         this.access = access;
         this.teams = teams;
@@ -105,6 +107,42 @@ class EligibilityService {
         return board(scope(league,season,team,actor,false));
     }
 
+    record Readiness(int eligible, int unreviewed, int held, int missingWaivers, int unpaid) {}
+
+    // Called only from the authorized application dashboard. Reuse the same rules as player checks.
+    Map<UUID,Readiness> readiness(UUID season) {
+        var rules=versions(season);
+        boolean required=!rules.get(rules.size()-1).wording().isBlank();
+        var byTeam=new HashMap<UUID, Map<UUID,List<Event>>>();
+        db.query("""
+                select r.team_id,r.player_id,e.rule_revision,e.kind,e.amount
+                from roster_entry r left join registration_event e
+                    on e.season_id=r.season_id and e.player_id=r.player_id
+                where r.season_id=? order by r.team_id,r.player_id,e.revision
+                """,rs->{
+            var events=byTeam.computeIfAbsent(rs.getObject(1,UUID.class),k->new HashMap<>())
+                    .computeIfAbsent(rs.getObject(2,UUID.class),k->new ArrayList<>());
+            if (rs.getString(4)!=null) events.add(new Event(rs.getInt(3),Kind.valueOf(rs.getString(4)),
+                    rs.getInt(5),"",null,null));
+        },season);
+        var counts=new HashMap<UUID,Readiness>();
+        byTeam.forEach((team,players)->{
+            int eligible=0,unreviewed=0,held=0,missing=0,unpaid=0;
+            for (var events:players.values()) {
+                var state=summarize(rules,events);
+                switch (state.decision()) {
+                    case ELIGIBLE -> eligible++;
+                    case NOT_REVIEWED -> unreviewed++;
+                    case INELIGIBLE -> held++;
+                }
+                if (required && !state.accepted()) missing++;
+                if (state.due()>0) unpaid++;
+            }
+            counts.put(team,new Readiness(eligible,unreviewed,held,missing,unpaid));
+        });
+        return counts;
+    }
+
     private Board board(Scope scope) {
         var rules = versions(scope.season());
         var events = history(scope);
@@ -122,6 +160,18 @@ class EligibilityService {
     @Transactional
     public Board rules(UUID league, UUID season, UUID team, UUID actor, Edit edit) {
         var scope = scope(league,season,team,actor,true);
+        changeRules(season,actor,edit);
+        return board(scope);
+    }
+
+    @Transactional
+    public Board seasonRules(UUID league, UUID season, UUID actor, Edit edit) {
+        intake.admin(league,season,actor);
+        if (edit!=null) changeRules(season,actor,edit);
+        return new Board(true,versions(season),List.of());
+    }
+
+    private void changeRules(UUID season,UUID actor,Edit edit) {
         var rules = versions(season);
         Rule current = rules.get(rules.size()-1);
         if (edit.expected()==null || edit.fee()==null || edit.fee()<0 || edit.fee()>99999999 ||
@@ -132,14 +182,13 @@ class EligibilityService {
         if (current.revision()>0 && !current.currency().equals(edit.currency()))
             throw new Conflict("Season currency cannot change after setup.");
         if (current.fee()==edit.fee() && current.currency().equals(edit.currency()) && current.wording().equals(wording)
-                && current.revision()>0) return board(scope);
+                && current.revision()>0) return;
         if (current.revision()!=edit.expected()) throw new Conflict("Rules changed. Reload before saving.");
         int version = current.waiverVersion() + (current.wording().equals(wording) ? 0 : 1);
         db.update("""
                 insert into registration_rule(season_id,revision,fee,currency,waiver_version,wording,actor_id)
                 values(?,?,?,?,?,?,?)
                 """,season,current.revision()+1,edit.fee(),edit.currency(),version,wording,actor);
-        return board(scope);
     }
 
     @Transactional

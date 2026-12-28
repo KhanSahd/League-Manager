@@ -41,7 +41,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/watch").permitAll()
-                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/watch", "/api/watch.css", "/api/watch.js").permitAll()
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/watch", "/api/watch.css", "/api/watch.js", "/api/signup", "/api/signup.js").permitAll()
                         .requestMatchers( "/api/auth/**", "/api/password-reset/**").permitAll()
                         .anyRequest().authenticated()
                 )

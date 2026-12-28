@@ -16,3 +16,16 @@ export function playerBody(draft: Draft) {
 		position: draft.position.trim() || undefined,
 	};
 }
+
+const roles: Record<string,string[]> = {
+	Basketball:['Point guard','Shooting guard','Small forward','Power forward','Center','Guard','Forward'],
+	Soccer:['Goalkeeper','Defender','Midfielder','Forward'],
+	Baseball:['Pitcher','Catcher','First base','Second base','Third base','Shortstop','Left field','Center field','Right field','Designated hitter'],
+	Football:['Quarterback','Running back','Wide receiver','Tight end','Offensive line','Defensive line','Linebacker','Cornerback','Safety','Kicker','Punter'],
+	Tennis:['Singles','Doubles'],
+	Esports:['Captain','Support','Flex','Substitute'],
+};
+
+export function positions(sport:string|undefined,current:string) {
+	return Array.from(new Set([...(roles[sport ?? 'Basketball'] ?? []),...(current?[current]:[]),'']));
+}

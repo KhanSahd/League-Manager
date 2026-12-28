@@ -96,7 +96,7 @@ export default function PublicSeason({leagueId,seasonId,back}: Props) {
 			</> : <>
 				<View style={{backgroundColor:c.surface, padding:18, borderRadius:16, gap:10}}>
 					<Text style={[ui.heading,{color:c.text}]}>Anyone with the link</Text>
-					<Text style={body}>No account needed. The full season includes team names, game times, venues, cancellations, final scores and standings.</Text>
+					<Text style={body}>No account needed. The full season includes team and group names, game times, venues, cancellations, final scores and standings.</Text>
 					<Text style={meta}>Changes appear automatically. Player records, payment details and private notes stay hidden.</Text>
 				</View>
 				<Text style={meta}>Text sharing filters do not apply. Anyone can forward the link.</Text>

@@ -1,3 +1,5 @@
+import { SeasonGroups } from './SeasonGroups';
+import { SeasonFees } from './SeasonFees';
 import { useState } from 'react';
 import { Pressable, Share, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -33,6 +35,8 @@ function Editor({ league, navigation }: { league?: League; navigation: Props['na
 	const [name, setName] = useState(league?.name ?? '');
 	const [sport, setSport] = useState<Sport | undefined>(league?.sport);
 	const [choosing, setChoosing] = useState(false);
+	const [groups,setGroups]=useState(false);
+	const [fees,setFees]=useState(false);
 	const [deleting, setDeleting] = useState(false);
 	const [confirmation, setConfirmation] = useState('');
 	const { run, busy, pending, feedback, setError } = useLeagueAction();
@@ -111,6 +115,10 @@ function Editor({ league, navigation }: { league?: League; navigation: Props['na
 			<Action title={pending === 'save' ? 'Saving…' : league ? 'Save changes' : 'Create league'}
 				onPress={save} disabled={busy} />
 			{league && <View style={{ gap: 14, paddingTop: 20, borderTopWidth: 1, borderColor: c.line }}>
+				<Action title="Fees and waivers" subtle disabled={busy} onPress={()=>setFees(true)}/>
+				<Action title="Season groups (optional)" subtle disabled={busy} onPress={()=>setGroups(true)}/>
+				{groups && <SeasonGroups leagueId={league.id} close={()=>setGroups(false)}/>}
+				{fees && <SeasonFees leagueId={league.id} close={()=>setFees(false)}/>}
 				<Action title={pending === 'invite' ? 'Creating invite…' : 'Invite members'} subtle
 					icon={<UserPlus size={20} color={c.action} />} disabled={busy} onPress={() => invite(league)} />
 				<Pressable accessibilityRole="button" disabled={busy} style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center' }}

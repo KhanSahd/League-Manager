@@ -1,3 +1,5 @@
+import { PositionPicker } from './PositionPicker';
+import { useAppSelector } from '../../redux/hooks';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { randomUUID } from 'expo-crypto';
@@ -34,6 +36,7 @@ export default function AddPlayer({ scope, teamName, season, players, transfer, 
 		position: transfer?.position ?? '' });
 	const pending = useRef<{ key: string; id: string } | null>(null);
 	const { leagueId, seasonId, teamId } = scope;
+	const sport=useAppSelector(s=>s.leagues.leagues?.find(l=>l.id===leagueId)?.sport?.name);
 
 	useEffect(() => {
 		let current = true;
@@ -149,7 +152,7 @@ export default function AddPlayer({ scope, teamName, season, players, transfer, 
 			</>}
 			{ready && !review && <>
 				<LeagueInput label="Jersey number (optional)" keyboardType="number-pad" placeholder="12" {...field('jersey')} />
-				<LeagueInput label="Position (optional)" placeholder="Point guard" maxLength={50} {...field('position')} />
+				<PositionPicker sport={sport} value={draft.position} change={field('position').onChangeText} disabled={busy}/>
 			</>}
 			{review && <>
 				<Text style={[ui.body,{color:c.text}]}>{draft.jersey.trim() ? '#' + draft.jersey.trim() : 'No jersey'} · {draft.position.trim() || 'No position'}</Text>

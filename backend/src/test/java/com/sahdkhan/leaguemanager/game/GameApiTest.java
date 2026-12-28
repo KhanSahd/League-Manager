@@ -699,4 +699,38 @@ class GameApiTest extends AbstractIntegrationTest {
         assertThat(rest.getForEntity("/api/watch/private",String.class).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
         assertThat(rest.exchange("/api/watch",HttpMethod.PUT,null,String.class).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     }
+
+    @Test
+    void independentSeasonGroupsAreOptionalScopedAndVersionChecked() {
+        var route=url.replace("/games","/groups");
+        var current=rest.exchange("/api/leagues/"+league+"/seasons/active",HttpMethod.GET,auth(owner,null),Map.class).getBody();
+        var before=(List)current.get("groups");
+        var home=Map.of("teamId",fixture.get("homeTeamId"),"tier","Competitive","conference","East","division","A");
+        var away=Map.of("teamId",fixture.get("awayTeamId"),"tier","Recreation","division","A");
+        var change=Map.of("groups",List.of(home,away),"expected",before);
+        assertThat(edit(route,memberToken(),change).getStatusCode().value()).isEqualTo(403);
+        var other=league();
+        assertThat(edit(route.replace(league,other),owner,change).getStatusCode().value()).isEqualTo(404);
+        var invalid=Map.of("teamId",create("/api/teams/league/"+other,Map.of("name","Other")));
+        assertThat(edit(route,owner,Map.of("groups",List.of(home,invalid),"expected",before)).getStatusCode().value()).isEqualTo(400);
+        assertThat(edit(route,owner,Map.of("groups",List.of(home,home),"expected",before)).getStatusCode().value()).isEqualTo(400);
+        var updated=edit(route,owner,change);
+        assertThat(updated.getStatusCode().value()).isEqualTo(200);
+        assertThat(edit(route,owner,change).getStatusCode().value()).isEqualTo(200);
+        assertThat(edit(route,owner,Map.of("expected",before,"groups",before)).getStatusCode().value()).isEqualTo(409);
+        var path=pastGame();
+        edit(path+"/result",owner,Map.of("revision",0,"homeScore",65,"awayScore",60));
+        var table=standings(url.replace("/games","/standings"),owner);
+        assertThat(table.teams().get(0).wins()).isOne();
+        assertThat(table.groups()).hasSize(2);
+        var key=edit(publication(),owner,publish()).getBody().get("key");
+        var groups=(List<Map>)watch(key).getBody().get("groups");
+        assertThat(groups).hasSize(4);
+        assertThat(groups).allMatch(g->g.get("games").equals(List.of(0)));
+        assertThat(groups.toString()).doesNotContain(fixture.get("homeTeamId"));
+        var newer=create("/api/leagues/"+league+"/seasons",Map.of("name","Next","activate",true));
+        assertThat(edit(route,owner,change).getStatusCode().value()).isEqualTo(409);
+        assertThat(standings(games(newer).replace("/games","/standings"),owner).groups())
+                .allMatch(g->g.division()==null && g.tier()==null && g.conference()==null);
+    }
 }

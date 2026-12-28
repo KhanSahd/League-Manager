@@ -2,10 +2,11 @@ import { usePush } from '../push/usePush';
 import type { DrawerParamList } from '../../types';
 import { restoreAppearance } from '../redux/slices/darkModeSlice';
 import { Action, usePalette, useAppScheme } from '../schedule/controls';
-import { useEffect } from 'react';
+import PlayerRegistration from '../screens/teams/PlayerRegistration';
+import { useEffect, useState } from 'react';
 import { DarkTheme, DefaultTheme, NavigationContainer, useNavigationContainerRef } from '@react-navigation/native';
 import { RootState } from '../redux/store';
-import { View, Text, Appearance } from 'react-native';
+import { View, Text, Appearance, Linking } from 'react-native';
 import { bootstrapAuth, logout } from '../redux/slices/AuthSlice';
 import { useAppDispatch, useAppSelector } from '../redux/hooks';
 import MainAppStack from './MainAppStack';
@@ -27,6 +28,16 @@ const ParentContainer = () => {
 	}, [appearance.ready, appearance.preference]);
 	const { user, ready, loading, error, signOutFailed } = useAppSelector((state: RootState) => state.auth);
 
+	const [signup,setSignup]=useState('');
+	useEffect(()=>{
+		let active=true;
+		const receive=(url:string|null|undefined)=>{
+			if (active && url?.startsWith('leaguemanager://signup/')) setSignup(url);
+		};
+		const subscription=Linking.addEventListener('url',event=>receive(event.url));
+		Linking.getInitialURL().then(receive).catch(()=>{});
+		return ()=>{ active=false; subscription.remove(); };
+	},[]);
 	usePush(user?.id, navigation);
 	useEffect(() => {
 		dispatch(bootstrapAuth());
@@ -49,6 +60,7 @@ const ParentContainer = () => {
 	return (
 		<NavigationContainer ref={navigation} theme={scheme === 'dark' ? DarkTheme : DefaultTheme}>
 			{user ? <MainAppStack /> : <AuthStack />}
+			{!!signup && user && <PlayerRegistration key={user.id+signup} initial={signup} close={()=>setSignup('')}/>}
 			<PortalHost />
 		</NavigationContainer>
 	);

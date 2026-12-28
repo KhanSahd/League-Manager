@@ -20,7 +20,32 @@ class PublicationService {
     record Fixture(String home, String away, Instant startsAt, String timeZone, String venue,
                    Game.Status status, Integer homeScore, Integer awayScore) {}
     record Standing(Integer rank, String name, int wins, int losses, long differential) {}
-    record Page(String league, String season, List<Fixture> games, List<Standing> standings) {}
+    record Group(String label, List<Integer> games, List<Integer> rows) {}
+    record Page(String league, String season, List<Fixture> games, List<Standing> standings,
+                @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
+                List<Group> groups) {}
+
+    // Use local array positions so even teams with identical names need no public identifiers.
+    private List<Group> filters(List<Game> games, StandingsService.Table table) {
+        var groups=new java.util.TreeMap<String,java.util.Set<UUID>>();
+        for (var row:table.groups()) {
+            String[] labels={row.division(),row.conference(),row.tier()};
+            String[] types={"Division","Conference","Tier"};
+            for (int i=0;i<labels.length;i++) if (labels[i]!=null)
+                groups.computeIfAbsent(types[i]+" · "+labels[i],k->new java.util.HashSet<>()).add(row.teamId());
+        }
+        return groups.entrySet().stream().map(entry->{
+            var ids=entry.getValue();
+            var matches=new java.util.ArrayList<Integer>();
+            var rows=new java.util.ArrayList<Integer>();
+            for (int i=0;i<games.size();i++) {
+                var game=games.get(i);
+                if (ids.contains(game.getHomeTeam().getId()) || ids.contains(game.getAwayTeam().getId())) matches.add(i);
+            }
+            for (int i=0;i<table.teams().size();i++) if (ids.contains(table.teams().get(i).teamId())) rows.add(i);
+            return new Group(entry.getKey(),matches,rows);
+        }).toList();
+    }
     static class Changed extends RuntimeException {}
 
     private final JdbcTemplate db;
@@ -76,11 +101,13 @@ class PublicationService {
                 where s.publication_key=?
                 """,(rs,i) -> new Scope(rs.getObject(1,UUID.class),rs.getObject(2,UUID.class),
                         rs.getString(3),rs.getString(4)),token).stream().findFirst().orElseThrow();
-        var fixtures = games.schedule(scope.league(),scope.season(),Instant.EPOCH,Instant.EPOCH,true,true)
+        var schedule = games.schedule(scope.league(),scope.season(),Instant.EPOCH,Instant.EPOCH,true,true);
+        var fixtures = schedule
                 .stream().map(g -> new Fixture(g.getHomeTeam().getName(),g.getAwayTeam().getName(),
                         g.getStartsAt(),g.getTimeZone(),g.getVenue(),g.getStatus(),g.getHomeScore(),g.getAwayScore())).toList();
-        var rows = standings.table(scope.league(),scope.season()).teams().stream()
+        var table = standings.table(scope.league(),scope.season());
+        var rows = table.teams().stream()
                 .map(r -> new Standing(r.rank(),r.name(),r.wins(),r.losses(),r.differential())).toList();
-        return new Page(scope.leagueName(),scope.seasonName(),fixtures,rows);
+        return new Page(scope.leagueName(),scope.seasonName(),fixtures,rows,filters(schedule,table));
     }
 }

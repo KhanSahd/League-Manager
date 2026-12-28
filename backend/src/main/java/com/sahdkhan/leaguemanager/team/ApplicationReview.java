@@ -15,8 +15,10 @@ class ApplicationReview {
     private final JdbcTemplate db;
     private final IntakeService intake;
     private final RegistrationService registration;
+    private final EligibilityService eligibility;
 
-    ApplicationReview(JdbcTemplate db, IntakeService intake, RegistrationService registration) {
+    ApplicationReview(JdbcTemplate db, IntakeService intake, RegistrationService registration, EligibilityService eligibility) {
+        this.eligibility=eligibility;
         this.db=db;
         this.intake=intake;
         this.registration=registration;
@@ -26,7 +28,7 @@ class ApplicationReview {
     record Item(UUID id,UUID team,String name,String position,Instant submitted,int revision,
                 int place,boolean waitlisted,boolean outdated,List<Candidate> matches) {}
     record Dashboard(UUID key,int revision,Instant deadline,boolean open,IntakeService.Terms terms,
-                     List<IntakeService.Club> teams,List<Item> queue,int approved,int rejected) {}
+                     List<IntakeService.Club> teams,List<Item> queue,Map<UUID,EligibilityService.Readiness> readiness,int approved,int rejected) {}
     record Decision(Integer expected,Boolean approve,UUID playerId,Boolean confirmNew) {}
     private record Request(UUID id,UUID user,UUID team,String first,String last,String position,
                            Instant submitted,int revision,int rule,Timestamp signed) {}
@@ -65,7 +67,7 @@ class ApplicationReview {
             items.add(new Item(a.id(),a.team(),a.first()+" "+a.last(),a.position(),a.submitted(),a.revision(),
                     place,place>club.spots(),terms.revision()!=a.rule(),matches(league,season,a)));
         }
-        return new Dashboard(window.key(),window.revision(),window.deadline(),window.open(),terms,teams,items,
+        return new Dashboard(window.key(),window.revision(),window.deadline(),window.open(),terms,teams,items,eligibility.readiness(season),
                 count(season,"APPROVED"),count(season,"REJECTED"));
     }
 

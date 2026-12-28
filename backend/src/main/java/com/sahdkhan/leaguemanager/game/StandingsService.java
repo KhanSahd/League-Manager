@@ -14,7 +14,7 @@ class StandingsService {
     enum Rule { DIFFERENTIAL, POINTS_FOR, SHARED }
     record Row(Integer rank, UUID teamId, String name, int wins, int losses, long pointsFor, long pointsAgainst,
                long differential, Double winPercentage) {}
-    record Table(Rule tiebreak, List<Row> teams) {}
+    record Table(Rule tiebreak, List<Row> teams, List<com.sahdkhan.leaguemanager.season.SeasonGroups> groups) {}
     record Record(UUID id, String name, int wins, int losses, long scored, long allowed) {
         int played() { return wins + losses; }
         long margin() { return scored - allowed; }
@@ -83,7 +83,7 @@ class StandingsService {
                 """, (rs, n) -> new Record(rs.getObject("id", UUID.class), rs.getString("name"),
                 rs.getInt("wins"), rs.getInt("losses"), rs.getLong("pf"), rs.getLong("pa")),
                 leagueId, seasonId, seasonId, leagueId);
-        return new Table(rule, rank(records, rule));
+        return new Table(rule, rank(records, rule),com.sahdkhan.leaguemanager.season.SeasonGroups.read(db,seasonId));
     }
 
     static List<Row> rank(List<Record> records, Rule rule) {

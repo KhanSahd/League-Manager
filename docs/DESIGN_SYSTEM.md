@@ -127,3 +127,21 @@ The Teams directory shows participation in the active season while keeping prior
 A responsive browser page uses the navy season banner, orange active tab, light and dark themes, and labeled Schedule, Results and Standings views. Group games by venue-local date. Scores are home first. Cancelled games keep the original time and location, with no reason displayed. An unavailable link gives no league information. Connection failures offer Refresh.
 
 From Home or Standings, open Share season → Public season link. Review the league, season and audience before choosing Publish with venues. Nothing is sent automatically. Owners and admins can open the page, share the verified link or confirm revocation. The text preview remains independent, with its existing team, date and venue filters. A lost response requires reloading status.
+
+## Sprint 3F · registration
+
+Open the drawer → Player registration, including on an account with no league membership. Use the shared signup link or paste its complete address. The form displays the account name, participating teams, unreserved space, optional position, fee and current waiver. Acceptance starts unchecked. My applications shows the applicant’s own status, team queue position, updated terms and permanent withdrawal option. Refresh after a lost response. Approved players still need a separate eligibility decision.
+
+Teams → Registration is the owner/admin dashboard. The banner shows the active season, intake state and application totals. Each team lists roster occupancy and queue order, with waitlisted and outdated terms labeled. Registration settings take optional limits and a deadline at the end of the chosen local day. Verify the league profile before confirming approval. Rejection requires confirmation. Only an open, rechecked link reaches the share sheet.
+
+## Sprint 4A · optional season setup
+
+Keep the six-to-eight team path short. Hide the Group field until at least one label exists. Default to All teams. Prefix labels with Division, Conference or Tier to distinguish matching names. Carry the Home selection into Standings and explain how crossover games count.
+
+Owners and admins use the labeled Settings control on My leagues. Separate league identity from active-season fees and optional group assignments. Show Unassigned for empty fields, suggest existing labels and review changed teams before saving.
+
+Tap an active roster row to edit. Keep names read-only for assigned managers. Explain the cross-season effect before a name correction. Offer sport-specific choices, preserve existing positions and allow clearing. Save edits before starting a transfer.
+
+## Sprint 4B · round-robin preview
+
+Schedule game → choose a season → Preview round robin. The preview uses the season’s entered teams. Show Group only when assignments exist. A single-team group offers a way back to All teams. Display the round count, game total, games per team and byes above the cards. Label home and away columns explicitly and identify the resting team by name. Back returns to the original form with edits intact. Only Share draft opens the native share sheet.

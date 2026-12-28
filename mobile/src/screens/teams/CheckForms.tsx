@@ -13,7 +13,7 @@ type Props = {
 	lock: (busy: boolean) => void;
 };
 
-function useSave({ saved, lock, reload }: Props) {
+function useSave({ saved, lock, reload }: Omit<Props,'scope'>) {
 	const action = useLeagueAction();
 	const [conflict, setConflict] = useState(false);
 	function submit(task: () => Promise<Board>) {
@@ -40,7 +40,7 @@ function useSave({ saved, lock, reload }: Props) {
 	return { ...action, conflict, submit };
 }
 
-export function RuleForm(props: Props) {
+export function RuleForm(props: Omit<Props,'scope'> & {scope:Omit<Scope,'teamId'> | Scope}) {
 	const c = usePalette();
 	const {rule} = props;
 	const [fee,setFee] = useState((rule.fee/100).toFixed(2));
@@ -68,7 +68,7 @@ export function RuleForm(props: Props) {
 			<Text style={[ui.body,{color:c.text,fontWeight:'700'}]}>Waiver wording</Text>
 			<TextInput multiline textAlignVertical="top" maxLength={12000} editable={!busy}
 				style={[ui.input,ui.body,{minHeight:148,backgroundColor:c.surface,color:c.text,borderColor:c.line}]}
-				accessibilityLabel="Waiver wording" placeholder="Paste the exact text signed outside LockTalk" placeholderTextColor={c.muted}
+				accessibilityLabel="Waiver wording" placeholder="Enter the waiver players must accept" placeholderTextColor={c.muted}
 				value={text} onChangeText={setText}/>
 			<Text style={[ui.meta,{color:c.muted}]}>Leave blank for no waiver. New wording requires new signatures. Existing records stay in history.</Text>
 		</View>

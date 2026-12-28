@@ -71,6 +71,50 @@ public class SeasonService {
         return db.queryForList("select team_id from season_team where season_id=? order by team_id",UUID.class,season);
     }
 
+    List<SeasonGroups> assignments(UUID season) {
+        return SeasonGroups.read(db,season);
+    }
+
+    @Transactional
+    public Season updateGroups(UUID leagueId, UUID seasonId, UUID actor,
+                               List<SeasonGroups> expected, List<SeasonGroups> next) {
+        var league=leagues.findById(leagueId).orElseThrow();
+        access.requireAdmin(league,users.findById(actor).orElseThrow());
+        boolean active=db.queryForList("select is_active from season where league_id=? and id=? for update",
+                Boolean.class,leagueId,seasonId).stream().findFirst().orElseThrow();
+        if (!active) throw new EntryConflict("Only active season groups can change.");
+        var current=assignments(seasonId);
+        var ids=new HashSet<UUID>();
+        for (var row:current) ids.add(row.teamId());
+        var normalized=new HashSet<SeasonGroups>();
+        var spellings=new java.util.HashMap<String,String>();
+        for (var row:next) {
+            if (row==null || !ids.remove(row.teamId())) throw new IllegalArgumentException("Check the entered teams.");
+            var item=row.normalized();
+            String[] names={item.division(),item.conference(),item.tier()};
+            for (int i=0;i<names.length;i++) {
+                if (names[i]==null) continue;
+                String key=i+names[i].toLowerCase(java.util.Locale.ROOT);
+                String previous=spellings.putIfAbsent(key,names[i]);
+                if (previous!=null && !previous.equals(names[i]))
+                    throw new IllegalArgumentException("Use the same capitalization for "+previous+".");
+            }
+            normalized.add(item);
+        }
+        if (!ids.isEmpty()) throw new EntryConflict("Team entries changed. Reload groups.");
+        var before=new HashSet<>(current);
+        if (!before.equals(normalized)) {
+            if (current.size()!=expected.size() || !before.equals(new HashSet<>(expected)))
+                throw new EntryConflict("Groups changed. Reload before saving.");
+            normalized.removeAll(before);
+            for (var row:normalized) db.update("""
+                    update season_team set division=?,conference=?,tier=?
+                    where season_id=? and team_id=? and league_id=?
+                    """,row.division(),row.conference(),row.tier(),seasonId,row.teamId(),leagueId);
+        }
+        return seasons.findById(seasonId).orElseThrow();
+    }
+
     static class EntryConflict extends RuntimeException {
         EntryConflict(String message) { super(message); }
     }

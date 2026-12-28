@@ -28,9 +28,10 @@ function LeagueCard({ league, navigation }: { league: League; navigation: Props[
 					</Text>
 				</View>
 				{canManageLeague(league) && (
-					<Pressable style={ui.icon} accessibilityRole="button" accessibilityLabel={'Manage ' + league.name}
+					<Pressable style={{alignItems: 'center', justifyContent: 'center', minHeight: 48, paddingHorizontal: 4}} accessibilityRole="button" accessibilityLabel={'Manage ' + league.name}
 						onPress={() => navigation.navigate('LeagueEditor', { leagueId: league.id })}>
-						<Settings2 color={c.muted} size={22} />
+						<Settings2 color={c.action} size={20} />
+						<Text style={[ui.meta, {color: c.action, fontWeight: '700'}]}>Settings</Text>
 					</Pressable>
 				)}
 			</View>

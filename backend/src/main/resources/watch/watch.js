@@ -6,6 +6,16 @@ const content = byId('content');
 const notice = byId('notice');
 const refresh = byId('refresh');
 let page, request, view = 0;
+const group = byId('group');
+group.onchange = render;
+
+function options() {
+    const selected = group.value;
+    group.replaceChildren(new Option('All teams',''));
+    for (const g of page.groups ?? []) group.add(new Option(g.label,g.label));
+    group.hidden = !page.groups?.length;
+    if (page.groups?.some(g => g.label === selected)) group.value = selected;
+}
 
 function node(tag, text, className) {
     const el = document.createElement(tag);
@@ -45,27 +55,33 @@ function fixture(game, time) {
     return card;
 }
 
-function standings() {
+function standings(filter) {
     if (!page.standings.length) return content.append(node('p','No teams entered yet.','empty'));
     const table = node('table');
     table.setAttribute('aria-label','Season standings');
     const head = table.createTHead().insertRow();
     for (const title of ['#','Team','W','L','Diff']) head.append(node('th', title));
     const body = table.createTBody();
-    for (const team of page.standings) {
+    const teams = filter ? filter.rows.map(i => page.standings[i]) : page.standings;
+    let previous, rank;
+    for (const [index,team] of teams.entries()) {
+        if (previous !== team.rank) rank = team.rank == null ? null : index + 1;
+        previous = team.rank;
         const row = body.insertRow();
-        for (const value of [team.rank ?? '—',team.name,team.wins,team.losses,
+        for (const value of [rank ?? '—',team.name,team.wins,team.losses,
                 (team.differential > 0 ? '+' : '') + team.differential]) row.append(node('td',value));
     }
     content.append(table);
+    if (filter) content.append(node('footer','Ranked by full season record, including crossover games.'));
 }
 
 function render() {
     tabs.forEach((button,i) => button.setAttribute('aria-pressed', String(i === view)));
     content.replaceChildren();
     document.querySelector('footer').hidden = view === 2;
-    if (view === 2) return standings();
-    const games = page.games.filter(g => (g.status === 'FINAL') === (view === 1));
+    const filter = page.groups?.find(g => g.label === group.value);
+    if (view === 2) return standings(filter);
+    const games = (filter ? filter.games.map(i => page.games[i]) : page.games).filter(g => (g.status === 'FINAL') === (view === 1));
     if (!games.length) return content.append(node('p',view ? 'No final scores yet.' : 'No games scheduled.','empty'));
     if (view) games.reverse();
     let previous;
@@ -81,6 +97,7 @@ function render() {
 }
 
 function clearPage() {
+    group.replaceChildren();
     page = undefined;
     season.hidden = true;
     content.replaceChildren();
@@ -107,6 +124,7 @@ async function load() {
         const data = await response.json();
         if (controller !== request) return;
         page = data;
+        options();
         byId('label').textContent = page.season;
         document.querySelector('h1').textContent = page.league;
         const count = page.standings.length;

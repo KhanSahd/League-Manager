@@ -40,3 +40,4 @@ td{border-top:1px solid var(--line)}
 tr>:nth-child(2){text-align:left;font-weight:700;width:55%}
 td:first-child{font-weight:bold;color:var(--accent)}
 #label,h1,.side span,.details span,tr>:nth-child(2){overflow-wrap:anywhere;white-space:normal}
+#group{width:100%;min-height:46px;font:inherit;font-weight:650;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:8px 12px;margin-bottom:12px}

@@ -1,3 +1,5 @@
+import { GroupFilter } from '../schedule/GroupFilter';
+import { groupOptions, groupGamesFor } from '../api/groups';
 import { SeasonShare } from '../schedule/SeasonShare';
 import { GameUpdates } from '../schedule/GameUpdates';
 import { updatesKey } from '../api/updates';
@@ -107,7 +109,11 @@ function LeagueHome({ league, seasonId, switchLeague, navigation, gameId, pushGa
 	};
 	const [limit, setLimit] = useState(5);
 	const manager = canManageLeague(league);
-	const { upcoming, cancelled, past, finals } = groupGames(data?.games ?? [], now);
+	const [selection,select]=useState<{season:string;name:string}>();
+	const groups=groupOptions(data?.season?.groups);
+	const group=groups.find(g=>selection?.season===data?.season?.id && g.name===selection?.name);
+	const games=groupGamesFor(data?.games??[],group);
+	const { upcoming, cancelled, past, finals } = groupGames(games, now);
 	const [next, ...later] = upcoming;
 	const openTeams = () => {
 		setModal(undefined);
@@ -166,6 +172,9 @@ function LeagueHome({ league, seasonId, switchLeague, navigation, gameId, pushGa
 			</View>}
 			{!data && loading && <Placeholder />}
 			{data && <>
+				{data.season && <GroupFilter groups={groups} value={group?.name} change={name=>{
+					select({season:data.season!.id,name});setLimit(5);
+				}}/>}
 				{readKey && <GameUpdates league={league.id} name={league.name} key={readKey} storageKey={readKey} games={data.games} open={setDetail} />}
 				{next && <Matchup game={next} open={() => setDetail(next)} />}
 				{!next && !past.length && !finals.length && (
@@ -173,7 +182,7 @@ function LeagueHome({ league, seasonId, switchLeague, navigation, gameId, pushGa
 						<Ball color={c.action} size={48} />
 						<Text style={[ui.heading, { color: c.text }]}>{data.season ? 'No upcoming games' : 'No seasons yet'}</Text>
 						<Text style={[ui.body, { color: c.muted }]}>
-							{data.games.length ? 'There are no more games scheduled for this season.' :
+							{group ? 'No upcoming games for this group.' : data.games.length ? 'There are no more games scheduled for this season.' :
 								manager ? 'Set up two teams and a season, then schedule a matchup.' :
 								'Games will appear here when your league publishes the schedule.'}
 						</Text>
@@ -213,7 +222,7 @@ function LeagueHome({ league, seasonId, switchLeague, navigation, gameId, pushGa
 		{modal === 'share' && manager && data?.season && <Modal animationType="slide" onRequestClose={() => setModal(undefined)}>
 			<SeasonShare key={data.season.id} leagueId={league.id} seasonId={data.season.id} close={() => setModal(undefined)} />
 		</Modal>}
-		{modal === 'standings' && data?.season && <Standings key={data.season.id} league={league} season={data.season}
+		{modal === 'standings' && data?.season && <Standings key={data.season.id} league={league} season={data.season} initialGroup={group?.name}
 			close={() => setModal(undefined)} />}
 		{detail && data && <GameDetails now={now} game={detail} league={league} season={data.season?.name}
 			close={() => setDetail(undefined)} reload={() => { setDetail(undefined); reload(); }}

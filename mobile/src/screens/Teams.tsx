@@ -13,6 +13,7 @@ import { Action, ui, usePalette } from '../schedule/controls';
 import { TeamMark } from '../schedule/Matchups';
 import ScheduleGame from '../schedule/ScheduleGame';
 import { Banner, Directory } from './teams/Directory';
+import RegistrationDesk from './teams/RegistrationDesk';
 import SeasonTeams from './teams/SeasonTeams';
 import SeasonPayments from './teams/SeasonPayments';
 import TeamActions, { type TeamAction } from './teams/TeamActions';
@@ -30,7 +31,7 @@ function TeamList({ navigation, route }: Props) {
 	const league = useAppSelector(s => s.leagues.leagues?.find(l => l.id === leagueId));
 	const teams = useAppSelector(s => s.teams.leagueId === leagueId ? s.teams : undefined);
 	const seasons = useAppSelector(s => s.seasons.leagueId === leagueId ? s.seasons : undefined);
-	const [action, setAction] = useState<TeamAction | 'schedule' | 'payments' | 'entries'>();
+	const [action, setAction] = useState<TeamAction | 'schedule' | 'payments' | 'entries' | 'intake'>();
 	const close = () => setAction(undefined);
 	const refresh = useCallback(() => {
 		dispatch(fetchTeamsForLeague({ leagueId }));
@@ -69,6 +70,7 @@ function TeamList({ navigation, route }: Props) {
 						<Action title="Add team" subtle icon={<Plus size={18} color={c.action} />} disabled={!ready} onPress={() => setAction('add')} />
 					</View>
 				</View>}
+				{manage && active && <Action title="Registration" subtle disabled={loading} onPress={()=>setAction('intake')}/>}
 				{manage && active && entered && <Action title="Season teams" subtle disabled={!ready || !list.length} onPress={() => setAction('entries')} />}
 				{manage && !!seasons?.seasons?.length && <Action title="Season payments" subtle onPress={() => setAction('payments')} />}
 			</>}
@@ -90,7 +92,9 @@ function TeamList({ navigation, route }: Props) {
 					</Pressable>}
 				</View>
 			)} />
-		{manage && league && action && (action === 'entries'
+		{manage && league && action && (action === 'intake'
+			? active && <RegistrationDesk key={active.id} leagueId={leagueId} season={active} close={close}/>
+			: action === 'entries'
 			? active && list && <SeasonTeams key={active.id} season={active} teams={list} leagueId={leagueId}
 				close={close} reload={() => { close(); refresh(); }} />
 			: action === 'payments'

@@ -90,7 +90,7 @@ Planned before game management. Keep Home as the visual reference and extend its
 ## Sprint 3A · player registration and transfers
 
 - Teams → Roster → Register player. Owners, admins and assigned managers can reuse league profiles or create players. Same-name matches require a deliberate choice. The season selector shows previous rosters without activating them.
-- One team per player per season. Owners and admins tap an active player to select a destination, edit jersey or position and review the transfer. Transfers are recorded in the database. A manager cannot move a player from another team.
+- One team per player per season. Owners and admins tap an active player and choose Transfer player to select a destination, edit jersey or position and review the transfer. Transfers are recorded in the database. A manager cannot move a player from another team.
 - All 53 backend tests and 54 mobile tests passed, including concurrent assignment, wrong league, old season, namesakes and transfer rollback. Typecheck, lint and iOS and Android exports passed. Phone-sized web previews used fictional records in both themes. The light matchup and details cards now use dark names and venue text.
 - Backed up the walkthrough database, checked for multi-team conflicts and applied V10. Verified both account roles and the Metro iOS bundle. Physical iPhone checks remain open. Use a disposable league to test transfers, jersey conflicts, season changes and contrast on device.
 - Next registration work includes eligibility, waivers and fees. Player self-service, multi-player trades and a visible transfer log remain separate.
@@ -125,6 +125,32 @@ Planned before game management. Keep Home as the visual reference and extend its
 - Backed up the isolated V12 walkthrough database and applied V13. Verified publication, anonymous browser access and revocation end to end with a temporary fictional league. Removed that fixture and confirmed both Harbour League seasons stayed private. Verified the iOS Metro bundle.
 - Device QA remains open. Use a disposable season on trusted Wi-Fi. Verify Safari access, venues, refresh after score correction, native sharing and revocation. Configure a reachable HTTPS API host and traffic limits before external use. No external release.
 
+## Sprint 3F · player registration
+
+- Teams → Registration lets owners and admins set a deadline, configure per-team limits, open registration, share the separate signup link and close intake. The dashboard counts approvals, rejections, roster places, pending requests, manual eligibility, missing waivers and fees due. Existing seasons start closed with unlimited capacity.
+- Signed-in players can use a signup link without league membership. In Expo Go, open the menu → Player registration and paste the full address. The link is separate from spectator access. The form shows team availability, fee and optional waiver. Each account can apply once per season. Withdrawal and rejection are final for that season.
+- Review each team in submission order. Spots released by departures, rejections or withdrawals go to the earliest unresolved requests. Commissioners still approve each placement. Capacity also governs staff placements and transfers. Verify identity before selecting a same-name profile. Approval grants MEMBER to newcomers, preserves existing roles and records acceptance where required. Payments remain external. Eligibility remains manual.
+- The signed-in player can refresh My applications to see the result or accept revised terms while retaining priority. No automatic messaging, legal identity verification, payment collection or custom form builder. The signup landing page needs a reachable HTTPS host for external use.
+- Verification passed with 74 backend tests, 74 mobile tests, typecheck, lint and iOS and Android bundles. Light and dark phone simulations covered registration settings, reservation order, review, waitlisting, withdrawal, failed access and offline recovery. V13 was backed up before migrating the walkthrough database to V14. Confirmed nonmember application, denied dashboard access, approval, readiness and membership against the running API, removed the temporary league and checked the iOS Metro bundle.
+- Device QA remains open. Use a disposable season with one spot, two player accounts and a commissioner. Try a blank waiver, revise the terms, test a full queue and verify the first applicant can be approved after re-acceptance. Check native sharing, keyboard layout and the installed app link separately from Expo Go.
+
+## Sprint 4A · optional competition groups and editing
+
+- My leagues → Settings lets owners and admins edit the league name and sport. Fees and waivers sets the active season’s per-player fee, including zero for free play, before any team enters. The first save fixes the currency. Payment tracking stays manual.
+- Season groups is optional. Leave a small league ungrouped to keep a single table. Assign any combination of division, conference and tier to entered teams. Review and save, or clear labels to remove assignments. Previous seasons retain their own assignments.
+- Home, Standings and public season pages allow one group filter at a time. Include games involving either team in the group. Rank members by overall season record, including crossover games. Sharing covers the entire season and published group names are visible to anyone with the spectator link.
+- Teams → active roster → tap a player. Owners and admins can correct names across the league’s seasons. Assigned managers can change only jersey and position on their own team. Registration and roster forms use sport-specific position choices and retain existing labels.
+- Verification passed with 77 backend tests and 80 mobile tests, typecheck, lint and both native exports. Simulated light and dark phone layouts covered fees, assignments, edits, manager controls, filtered and ungrouped views. Spectator checks covered 320, 390 and 1000 px. Backed up the walkthrough database before V15 and verified both roles, blank assignments and the served iOS bundle.
+- Physical device QA remains open. Start with a flat league, group two teams and check a crossover final. Try changing a position, clearing a jersey number and switching seasons. Verify keyboard reachability, native sharing and both themes.
+
+## Sprint 4B · round-robin preview
+
+- Owners and admins open Schedule game from Home or Teams, choose the season and tap Preview round robin. Use all entered teams or one division, conference or tier. Group drafts include only matchups between members of that group.
+- Play once generates every pair once. Home & away repeats the rounds with sides reversed. With 6, 7 and 8 teams a single pass yields 15, 21 and 28 games respectively. Seven teams play six games each and rest once over seven rounds.
+- Share draft offers the full draw as text through the device share sheet. Back restores the single-game form. The preview is computed locally. It ignores existing fixtures and creates no games, notifications or public links. Dates, courts, conflict checks and bulk publication remain future work.
+- Verification passed with 85 mobile tests, 77 backend tests, typecheck, lint, both native bundle exports and an iOS Metro bundle check. Automated checks cover 2–40 teams, balanced home and away counts, byes, return games, stable ordering, group boundaries and draft text. Simulated 390 px light and 320 px dark layouts covered offline retry, empty seasons, group changes, season switches, role visibility, form preservation and sharing failure and recovery.
+- Physical device QA remains open. Check navigation from both Home and Teams and open and dismiss the native share sheet with a fictional season.
+
 ## Deferred until final device testing
 
 The EAS project is linked. Hold Apple membership renewal, APNs configuration, iPhone signing, paid build decisions and real push delivery until the owner is ready. Keep outbound push off. See [push setup](PUSH.md).
@@ -134,7 +160,7 @@ The EAS project is linked. Hold Apple membership renewal, APNs configuration, iP
 1. **Before external testing** — finish password reset using configured links and a routed completion form. Server tests cover expired, blank-password and reused submissions. Still test real link routing and delivery with an authorized test recipient and decide session revocation after reset. Resolve team archive and references, pin Resend and add mobile CI checks.
 2. **Weekly loop** — check public links on device and confirm pilot rules for forfeits and season eligibility.
 3. **Pilot intake** — rehearse a rollover with a returning team and player on device. Verify the prior roster, final standings and payment history.
-4. **Commissioner efficiency** — validate desktop week editor, bulk import, divisions, blackout rules and court assignments against the pilot file. Compare setup time to their current method.
+4. **Commissioner efficiency** — validate desktop week editor, bulk import, blackout rules and court assignments against the pilot file. Compare setup time to their current method.
 5. **After pilot evidence** — live scoring, draft, career identity, awards, graphics, analytics and repeatable billing. See [roadmap](ROADMAP.md).
 
 ## Sprint 1 · iPhone walkthrough

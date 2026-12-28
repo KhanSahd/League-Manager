@@ -27,12 +27,13 @@ public class SeasonController {
     ) {}
 
     public record SeasonResponse(
-            UUID id, String name, LocalDate startsOn, LocalDate endsOn, boolean active, List<UUID> teamIds
+            UUID id, String name, LocalDate startsOn, LocalDate endsOn, boolean active, List<UUID> teamIds, List<SeasonGroups> groups
     ) {}
 
     private SeasonResponse toResponse(Season season) {
+        var groups=seasons.assignments(season.getId());
         return new SeasonResponse(
-                season.getId(), season.getName(), season.getStartsOn(), season.getEndsOn(), season.isActive(), seasons.participants(season.getId())
+                season.getId(), season.getName(), season.getStartsOn(), season.getEndsOn(), season.isActive(), groups.stream().map(SeasonGroups::teamId).toList(),groups
         );
     }
 
@@ -65,6 +66,15 @@ public class SeasonController {
                 leagueId, req.name(), req.startsOn(), req.endsOn(), req.activate(), req.startEmpty(), principal.userId()
         );
         return toResponse(season);
+    }
+
+    record GroupEdit(@jakarta.validation.constraints.NotNull List<SeasonGroups> expected,
+                     @jakarta.validation.constraints.NotNull List<SeasonGroups> groups) {}
+
+    @PutMapping("/api/leagues/{leagueId}/seasons/{seasonId}/groups")
+    public SeasonResponse groups(@PathVariable UUID leagueId, @PathVariable UUID seasonId,
+                                 @Valid @RequestBody GroupEdit body, @AuthenticationPrincipal AuthPrincipal principal) {
+        return toResponse(seasons.updateGroups(leagueId,seasonId,principal.userId(),body.expected(),body.groups()));
     }
 
     record Selection(@jakarta.validation.constraints.NotNull List<UUID> expectedTeamIds,

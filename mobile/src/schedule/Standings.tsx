@@ -1,3 +1,5 @@
+import { GroupFilter } from './GroupFilter';
+import { groupOptions, groupRows } from '../api/groups';
 import { SeasonShare } from './SeasonShare';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, Text, View, useWindowDimensions } from 'react-native';
@@ -51,7 +53,7 @@ function TeamRow({ team, compact }: { team: Standing; compact: boolean }) {
 	);
 }
 
-export default function Standings({ league, season, close }: { league: League; season: Season; close: () => void }) {
+export default function Standings({ league, season, close, initialGroup }: { initialGroup?:string; league: League; season: Season; close: () => void }) {
 	const c = usePalette();
 	const { width, fontScale } = useWindowDimensions();
 	const compact = width / fontScale < 375 || fontScale > 1.1;
@@ -64,6 +66,10 @@ export default function Standings({ league, season, close }: { league: League; s
 	const [conflict, setConflict] = useState(false);
 	const { run, feedback, busy, setError } = useLeagueAction();
 	const manage = canManageLeague(league);
+	const [selected,select]=useState(initialGroup);
+	const options=groupOptions(table?.groups ?? season.groups);
+	const group=options.find(g=>g.name===selected);
+	const rows=groupRows(table?.teams??[],group);
 	const count = table?.teams.reduce((total, t) => total + t.wins, 0) ?? 0;
 
 	function reset() {
@@ -154,6 +160,8 @@ export default function Standings({ league, season, close }: { league: League; s
 						{conflict ? <Action title="Refresh standings" onPress={refresh} /> :
 							<Action title={busy ? 'Saving…' : 'Save rules'} onPress={save} disabled={choice === table.tiebreak || busy} />}
 					</> : <>
+						<GroupFilter groups={options} value={group?.name} change={select}/>
+						{group && <Text style={[ui.meta,{color:c.muted}]}>Group rankings include crossover games. Sharing covers the full season.</Text>}
 						{!count && <Text style={[ui.body, { color: c.muted }]}>
 							{table.teams.length ? 'Rankings appear after the first final score.' : 'No teams in this league yet.'}
 						</Text>}
@@ -165,7 +173,7 @@ export default function Standings({ league, season, close }: { league: League; s
 										<Text key={label} style={[ui.kicker, { color: c.muted, width: 55, textAlign: 'right' }]}>{label}</Text>
 									))}
 								</View>
-								{table.teams.map(team => <TeamRow key={team.teamId} team={team} compact={compact} />)}
+								{rows.map(team => <TeamRow key={team.teamId} team={team} compact={compact} />)}
 							</View>
 							<Text style={[ui.meta, { color: c.muted }]}>Tap a team for games played and points scored and allowed.</Text>
 						</>}

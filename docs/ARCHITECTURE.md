@@ -138,3 +138,27 @@ Owners and admins GET or PUT /api/leagues/{league}/seasons/{season}/publication.
 Spectators POST a key to /api/watch. Unknown, malformed and revoked keys return the same unavailable response. One repeatable-read snapshot includes league and season names, team names, scheduled times, time zones, venues, statuses, scores and ranked team records. Standings reuse the authenticated ranking calculation. No internal IDs, notes, history, contacts, roster, waiver or payment records appear. A link covers the full season, including future changes and all venues. Revocation blocks subsequent reads. Previously viewed or copied information cannot be recalled.
 
 The mobile app builds /api/watch#KEY on the configured API host. Spring serves the anonymous HTML, CSS and JS from that host. The browser sends only the fragment key in the POST body without cookies. No third-party assets. Use HTTPS, disable body capture and analytics on these routes, and treat full shared URLs as sensitive. Responses request no storage, no indexing and no referrer. The page refreshes every minute while visible, on return and on demand. Loading a new key, losing access or failing a refresh clears the old data. Apply traffic limits at the deployment edge before external use. A development LAN URL works only where that server is reachable.
+
+## Sprint 3F · applications
+
+Owner/admin GET and PUT /api/leagues/{league}/seasons/{season}/intake read and configure active registration. PUT /intake/{applicationId} reviews an application with an expected revision. Signed-in users POST a separate key to /api/registration/form, POST an application to /api/registration/mine and GET their own history there. PUT /mine/{id} withdraws a pending request or accepts updated terms without losing priority. The server supplies the account name and timestamps. Private registration is independent of spectator publication.
+
+Applications close at the configured instant. Staff can review existing applications afterward. The first unresolved application for a team is the only one approvable when space exists. Manual additions and transfers may use unreserved capacity only. Approval links a chosen unclaimed matching profile or creates a new one, places the player, records any waiver acceptance and grants MEMBER only if no membership exists. It never changes manual eligibility or records a payment.
+
+GET /api/signup and /api/signup.js serve static instructions only. Share the URL with the signup key in the fragment. The installed app can open leaguemanager://signup/{key}. In Expo Go, paste the original link from the same API host. The app holds the link while sign-in completes. Registration data endpoints require authentication. The signup key cannot load the public scoreboard or grant league membership on its own. Closing registration clears it. Treat full URLs and POST bodies as sensitive.
+
+The admin dashboard derives readiness from current roster placements using the same versioned rules and event calculations as Eligibility. It counts eligible, unreviewed and held players independently from missing waivers and outstanding fees. The applicant form never receives these counts or any other applicant’s identity.
+
+## Sprint 4A · league settings
+
+GET and PUT /api/leagues/{league}/seasons/{season}/registration-rules use the active season lock and owner/admin access. They share the roster fee and waiver version history and return no player records. A team is no longer required to configure the per-player fee.
+
+PUT /api/leagues/{league}/seasons/{season}/teams/{team}/roster/{entry} updates an active placement in place. Send the expected entry and complete jersey and position values. Omitted or null values clear these fields. Only owners and admins may supply first and last names. Managers can edit only their assigned team's placement. Name corrections follow the league player across seasons. Account names, submitted forms, signed records, player IDs and financial history stay intact.
+
+Season and standings reads include one groups entry per participating team. PUT /api/leagues/{league}/seasons/{season}/groups takes the original array as expected and the complete replacement as groups. Each entry contains teamId and nullable division, conference and tier labels. Only an owner or admin can update the active season. Compare assignments under the season lock and reload after concurrent edits.
+
+Home and the public page include a game once if either opponent belongs to the selected group. Filter the ordered season table, then assign ranks within that subset while preserving ties, gaps and unranked rows. Published seasons expose group names and indexes into the public games and standings arrays only when groups exist. Group selection is a view preference. Shared links cover the full season.
+
+## Sprint 4B · round-robin preview
+
+The mobile client builds a draft from season entries and an optional group using the existing scheduling reads. Sort by team ID for repeatable results, rotate opponents around a fixed team or bye and optionally reverse every matchup for a second pass. Each team plays at most once per round. No schema change, writes, pushes or changes to public pages. The draft models a complete season independently of existing games, dates, court availability and conflicts.

@@ -325,6 +325,23 @@ class EligibilityTest extends AbstractIntegrationTest {
         call(path,HttpMethod.PUT,Map.of("expectedTeamIds",List.of(sharks),"teamIds",List.of()),owner,200);
     }
 
+    @Test
+    void dashboardReadinessCountsRosteredPlayersAndKeepsManualDecisionsSeparate() {
+        var entry=post(home,fresh(),owner,200);
+        rules(0,5000,"Season waiver");
+        var path=home+"/checks/"+entry.get("entryId");
+        call(path,HttpMethod.POST,event(1,0,"RELEASE",0,""),owner,200);
+        var board=call(intake(),HttpMethod.GET,null,owner,200);
+        var stats=(Map)((Map)board.get("readiness")).get(sharks.toString());
+        assertThat(stats).containsEntry("eligible",1).containsEntry("unreviewed",0)
+                .containsEntry("held",0).containsEntry("missingWaivers",1).containsEntry("unpaid",1);
+        call(path,HttpMethod.POST,event(1,1,"WAIVE",0,"Scholarship"),owner,200);
+        rules(1,5000,"");
+        var updated=(Map)call(intake(),HttpMethod.GET,null,owner,200).get("readiness");
+        assertThat((Map)updated.get(sharks.toString())).containsEntry("eligible",1)
+                .containsEntry("missingWaivers",0).containsEntry("unpaid",0);
+    }
+
     private String intake() { return "/api/leagues/"+league+"/seasons/"+season+"/intake"; }
     private String applicant() { return registerAndLogin(UUID.randomUUID()+"@example.com"); }
     private Map config(int revision,boolean open,int limit) {
@@ -426,5 +443,87 @@ class EligibilityTest extends AbstractIntegrationTest {
         var two=java.util.concurrent.CompletableFuture.supplyAsync(save);
         assertThat(List.of(one.get(),two.get())).containsExactlyInAnyOrder(200,409);
         assertThat(get(home+"/roster",owner)[0]).containsEntry("playerId",returning.get("playerId"));
+    }
+
+    @Test
+    void signupLandingIsPublicButApplicationDataRequiresSignIn() {
+        var page=rest.getForEntity("/api/signup",String.class);
+        assertThat(page.getStatusCode().value()).isEqualTo(200);
+        assertThat(page.getBody()).contains("signup.js").doesNotContain(league.toString(),season);
+        assertThat(rest.getForEntity("/api/signup.js",String.class).getStatusCode().value()).isEqualTo(200);
+        assertThat(rest.getForEntity("/api/registration/mine",String.class).getStatusCode().value()).isEqualTo(401);
+        String manager=applicant();
+        var code=call("/api/leagues/"+league+"/invites",HttpMethod.POST,
+                Map.of("role","TEAM_MANAGER","teamId",sharks),owner,200).get("code");
+        rest.postForEntity("/api/invites/redeem",authed(Map.of("code",code),manager),Map.class);
+        call(intake(),HttpMethod.GET,null,manager,403);
+        var key=openIntake();
+        var first=apply(manager,key,0,false,200);
+        call(intake()+"/"+first.get("id"),HttpMethod.PUT,Map.of("expected",0,"approve",true),manager,403);
+        approve(first.get("id"),200);
+        assertThat(get("/api/leagues/mine",manager)[0]).containsEntry("role","TEAM_MANAGER");
+    }
+
+    @Test
+    void withdrawalsReleasePriorityAndTeamLimitsAreIndependent() {
+        String first=applicant(),second=applicant();
+        var key=openIntake();
+        var a=apply(first,key,0,false,200);
+        var b=apply(second,key,0,false,200);
+        post(away,fresh(),owner,200);
+        var response=rest.exchange("/api/registration/mine/"+a.get("id"),HttpMethod.PUT,
+                authed(Map.of("expected",0,"withdraw",true),first),String.class);
+        assertThat(response.getStatusCode().value()).isEqualTo(200);
+        approve(a.get("id"),409);
+        approve(b.get("id"),200);
+        var third=apply(applicant(),key,0,false,200);
+        assertThat(third).containsEntry("status","WAITLISTED");
+        approve(third.get("id"),409);
+        var roster=get(home+"/roster",owner);
+        call(home+"/roster/"+roster[0].get("entryId"),HttpMethod.DELETE,null,owner,200);
+        post(home,fresh(),owner,409);
+        approve(third.get("id"),200);
+        assertThat(get(home+"/roster",owner)).hasSize(1);
+    }
+
+    @Test
+    void seasonSettingsWorkWithoutTeamsAndRespectScope() {
+        var fresh=createLeague(owner);
+        String root="/api/leagues/"+fresh+"/seasons/";
+        String id=(String)call(root+"active",HttpMethod.GET,null,owner,200).get("id");
+        String route=root+id+"/registration-rules";
+        var data=Map.of("expected",0,"fee",4250,"currency","USD","wording","");
+        call(route,HttpMethod.PUT,data,applicant(),403);
+        call(route.replace(fresh.toString(),league.toString()),HttpMethod.GET,null,owner,404);
+        call(route,HttpMethod.PUT,data,owner,200);
+        var result=call(route,HttpMethod.GET,null,owner,200);
+        assertThat((Map)((List)result.get("rules")).get(1)).containsEntry("fee",4250);
+        assertThat((List)result.get("players")).isEmpty();
+        call(route,HttpMethod.PUT,Map.of("expected",0,"fee",100,"currency","USD","wording",""),owner,409);
+        call(root.substring(0,root.length()-1),HttpMethod.POST,Map.of("name","Next","activate",true),owner,200);
+        call(route,HttpMethod.PUT,data,owner,409);
+    }
+
+    @Test
+    void rosterEditsKeepIdentityAndProtectNamesAndHistory() {
+        var original=post(home,fresh(),owner,200);
+        String route=home+"/roster/"+original.get("entryId");
+        var change=Map.of("expected",original,"jerseyNumber",7,"position","Point guard");
+        var manager=applicant();
+        var code=call("/api/leagues/"+league+"/invites",HttpMethod.POST,
+                Map.of("role","TEAM_MANAGER","teamId",sharks),owner,200).get("code");
+        rest.postForEntity("/api/invites/redeem",authed(Map.of("code",code),manager),Map.class);
+        call(route.replace(home,away),HttpMethod.PUT,change,manager,403);
+        call(route.replace(league.toString(),createLeague(owner).toString()),HttpMethod.PUT,change,owner,404);
+        call(route,HttpMethod.PUT,Map.of("expected",original,"firstName","Fake","lastName","Name"),manager,403);
+        var updated=call(route,HttpMethod.PUT,change,manager,200);
+        assertThat(updated).containsEntry("position","Point guard").containsEntry("jerseyNumber",7);
+        call(route,HttpMethod.PUT,Map.of("expected",original,"jerseyNumber",8),owner,409);
+        post(home,Map.of("requestId",UUID.randomUUID(),"firstName","Casey","lastName","B","jerseyNumber",8),owner,200);
+        call(route,HttpMethod.PUT,Map.of("expected",updated,"jerseyNumber",8),owner,409);
+        var renamed=call(route,HttpMethod.PUT,Map.of("expected",updated,"firstName","Joey","lastName","Chen"),owner,200);
+        assertThat(renamed).containsEntry("playerId",original.get("playerId")).containsEntry("firstName","Joey");
+        call("/api/leagues/"+league+"/seasons",HttpMethod.POST,Map.of("name","Next","activate",true),owner,200);
+        call(route,HttpMethod.PUT,change,owner,409);
     }
 }

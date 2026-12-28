@@ -1,6 +1,6 @@
 # Domain model
 
-## Present in Flyway V1–V13
+## Present in Flyway V1–V15
 
 - User has login credentials and reset tokens. User and League connect through LeagueMember, unique per user/league with one role and optional team. Sport is a seeded catalog. League has slug, settings and branding fields.
 - League has many Team, Season, LeagueInvite and Player records. A partial unique index permits at most one active season per league. League creation initializes Season 1. Invites carry role, optional team, expiry and usage controls.
@@ -72,3 +72,11 @@ V12 snapshots the former league-wide team list into season_team for every existi
 ## Sprint 3E · public season links
 
 V13 adds nullable unique publication_key and a publication_revision counter to season. All existing and new seasons start private. A random UUID grants read access to a single published season. Treat this field and backups containing it as sensitive. Revocation clears the key and advances the counter. Republishing issues a fresh key. No public membership or invite is created. Season list responses never include these columns.
+
+## Sprint 3F · registration intake
+
+V14 adds an independent, initially null intake key, revision and optional deadline per season. A missing team_limit row means unlimited capacity. Applications are unique per season and authenticated account. The season lock and database sequence order requests. Queue positions are derived from unresolved applications in submission order and available roster spots. A withdrawal or rejection releases the reservation. A pending application blocks removal of its team. Player account links are unique within a league. Check existing data for duplicate non-null account links before upgrading.
+
+## Sprint 4A · optional season groups
+
+V15 adds nullable division, conference and tier labels to each season_team row. Existing and new seasons start without groups. Teams can have one label per independent category. Clearing a label removes the assignment. Withdrawing a team removes its assignments for that season. Group edits never rewrite games, rosters, fees or results. Group standings include crossover results and retain the season tiebreak rules.

@@ -14,7 +14,7 @@ export type Standing = {
 	winPercentage: number | null;
 };
 
-export type Table = { tiebreak: Rule; teams: Standing[] };
+export type Table = { groups?:import('./groups').Assignment[]; tiebreak: Rule; teams: Standing[] };
 
 export const rules: Record<Rule, string> = {
 	DIFFERENTIAL: 'Point differential, then points scored',

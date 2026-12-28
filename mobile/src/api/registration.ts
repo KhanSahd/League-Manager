@@ -47,3 +47,7 @@ export function namesakes(players: Candidate[], first: string, last: string) {
 	const normalize = (s: string) => s.trim().replace(/\s+/g,' ').toLowerCase();
 	return players.filter(p => normalize(first) === normalize(p.firstName) && normalize(last) === normalize(p.lastName));
 }
+
+export function editPlayer(scope:Scope, expected:Entry, fields:{firstName?:string;lastName?:string;position?:string;jerseyNumber?:number}) {
+	return api<Entry>(base(scope)+'/roster/'+expected.entryId,{method:'PUT',body:JSON.stringify({...fields,expected})});
+}

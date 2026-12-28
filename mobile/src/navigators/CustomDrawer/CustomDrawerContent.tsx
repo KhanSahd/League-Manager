@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import PlayerRegistration from '../../screens/teams/PlayerRegistration';
 import AppearancePicker from './AppearancePicker';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,6 +16,7 @@ export default function CustomDrawerContent({ state, navigation }: DrawerContent
 	const user = useAppSelector(s => s.auth.user);
 	const leagues = useAppSelector(s => s.leagues.leagues);
 	const c = usePalette();
+	const [applying,apply]=useState(false);
 	const active = state.routes[state.index].name;
 	const name = [user?.firstName, user?.lastName].filter(Boolean).join(' ');
 	const links = [
@@ -41,6 +44,10 @@ export default function CustomDrawerContent({ state, navigation }: DrawerContent
 						);
 					})}
 				</View>
+				<Pressable accessibilityRole="button" style={[ui.row,{minHeight:48,paddingHorizontal:14}]} onPress={()=>apply(true)}>
+					<Text style={[ui.body,{color:c.action,flex:1,fontWeight:'700'}]}>Player registration</Text>
+					<ChevronRight size={18} color={c.action}/>
+				</Pressable>
 				{!!leagues?.length && <View style={{ gap: 6 }}>
 					<Text accessibilityRole="header" style={[ui.kicker, { color: c.muted, margin: 8 }]}>LEAGUE SCHEDULES</Text>
 					{leagues.map(league => (
@@ -75,6 +82,7 @@ export default function CustomDrawerContent({ state, navigation }: DrawerContent
 					</Pressable>
 				</View>
 			</ScrollView>
+			{applying && user && <PlayerRegistration key={user.id} close={()=>apply(false)}/>}
 		</SafeAreaView>
 	);
 }

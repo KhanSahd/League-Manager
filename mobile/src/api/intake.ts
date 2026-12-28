@@ -2,12 +2,13 @@ import { api, apiRoot } from './client';
 
 export type Club = { id:string; name:string; rostered:number; capacity:number|null; waiting:number };
 type Terms = { revision:number; fee:number; currency:string; wording:string };
-export type Offer = { league:string; season:string; name:string; deadline:string|null; terms:Terms; teams:Club[] };
+export type Offer = { sport?:string; league:string; season:string; name:string; deadline:string|null; terms:Terms; teams:Club[] };
 export type Mine = { id:string; league:string; season:string; team:string; status:'PENDING'|'WAITLISTED'|'WITHDRAWN'|'REJECTED'|'APPROVED';
 	place:number; active:boolean; revision:number; updatedTerms:Terms|null };
 export type Item = { id:string; team:string; name:string; position:string; submitted:string; revision:number; place:number;
 	waitlisted:boolean; outdated:boolean; matches:{id:string;label:string;linked:boolean;rostered:boolean}[] };
 export type Dashboard = {key:string|null;revision:number;deadline:string|null;open:boolean;terms:Terms;
+	readiness:Record<string,{eligible:number;unreviewed:number;held:number;missingWaivers:number;unpaid:number}>;
 	teams:Club[];queue:Item[];approved:number;rejected:number};
 
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
